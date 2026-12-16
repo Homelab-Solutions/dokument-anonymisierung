@@ -1,0 +1,3 @@
+# Nur das Dockerfile wird für das Image gebraucht (Code kommt per Bind-Mount)
+*
+!Dockerfile

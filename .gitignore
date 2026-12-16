@@ -1,0 +1,76 @@
+# Dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+.next/
+out/
+
+# Logs
+logs/
+*.log
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+.mariadb_data/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Docker
+.docker/
+.dockerignore
+
+# Uploads & File Storage
+uploads/
+public/uploads/
+temp/
+tmp/
+
+# OS & IDE specifics
+.vscode/settings.json
+.idea/workspace.xml
+
+# --- AppFactory: Veröffentlichungsschutz ---
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+credentials*
+*.pem
+*.key
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.log
+node_modules/
+data/
+
+# Build-Ergebnis
+frontend/dist/

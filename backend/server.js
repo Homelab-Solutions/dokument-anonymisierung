@@ -1,0 +1,114 @@
+const path = require('path');
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
+// Ohne eigenen, langen JWT_SECRET nicht starten: sonst wären Anmeldungen fälschbar.
+{
+  const geheim = process.env.JWT_SECRET || '';
+  if (geheim.length < 32 || geheim === 'docshade-secret-key') {
+    console.error('❌ JWT_SECRET fehlt oder ist zu kurz (mindestens 32 Zeichen). In der .env setzen, z. B. mit: openssl rand -base64 32');
+    process.exit(1);
+  }
+}
+
+const { initDatabase } = require('./utils/dbInit');
+const authRoutes = require('./routes/auth');
+const auftragRoutes = require('./routes/auftraege');
+const { raeumeAufNachStart, loescheAlteAuftraege } = require('./utils/auftraege');
+const kontoRoutes = require('./routes/konto');
+const settingsRoutes = require('./routes/settings');
+const adminRoutes = require('./routes/admin');
+
+const app = express();
+
+// Middleware
+// HSTS und upgrade-insecure-requests deaktiviert: die App läuft nur über
+// Klartext-HTTP (kein TLS auf diesem Port); sonst versucht der Browser
+// Assets über https zu laden und die Seite bleibt weiß.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'upgrade-insecure-requests': null
+    }
+  },
+  hsts: false
+}));
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  credentials: true
+}));
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: 'Zu viele Anfragen von dieser IP',
+  // Statische Dateien und das Abfragen des Auftragsstatus nicht mitzählen (sonst sperrt die Statusanzeige sich selbst)
+  skip: (req) => !req.path.startsWith('/api/') || (req.method === 'GET' && req.path.startsWith('/api/auftraege'))
+});
+app.use(limiter);
+
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Routes
+// Design (Hell/Dunkel/Blaugrau, Primärfarbe) – ohne Anmeldung, damit auch die Anmeldeseite es zeigt. Nur diese zwei Werte.
+app.get('/api/design', async (req, res) => {
+  try {
+    const pool = require('./utils/db');
+    const [z] = await pool.query("SELECT setting_key, setting_value FROM admin_settings WHERE setting_key IN ('theme_modus','theme_primary_color')");
+    const d = {};
+    z.forEach((r) => { d[r.setting_key] = r.setting_value; });
+    res.set('Cache-Control', 'no-store').json(d);
+  } catch (err) {
+    res.status(500).json({ error: 'Design nicht lesbar' });
+  }
+});
+app.use('/api/auth', authRoutes);
+app.use('/api/konto', kontoRoutes);
+app.use('/api/auftraege', auftragRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/admin', adminRoutes);
+
+// Health Check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Frontend (Vite-Build)
+const frontendDist = path.resolve(__dirname, '../frontend/dist');
+app.use(express.static(frontendDist));
+app.get(/^\/(?!api\/).*/, (req, res) => {
+  res.sendFile(path.join(frontendDist, 'index.html'));
+});
+
+// Error Handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    error: 'Ein Fehler ist aufgetreten',
+    message: process.env.NODE_ENV === 'development' ? err.message : undefined
+  });
+});
+
+const PORT = process.env.PORT || 3004;
+
+// Initialize database on startup
+(async () => {
+  const dbReady = await initDatabase();
+  if (dbReady) {
+    await raeumeAufNachStart().catch((err) => console.error('Aufräumen der Aufträge fehlgeschlagen:', err.message));
+    const aufbewahrung = () => loescheAlteAuftraege().catch((err) => console.error('[aufbewahrung]', err.message));
+    await aufbewahrung();
+    setInterval(aufbewahrung, 6 * 60 * 60 * 1000).unref();
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`✅ DocShade Backend läuft auf http://0.0.0.0:${PORT}`);
+    });
+  } else {
+    console.error('❌ Datenbankinitialisierung fehlgeschlagen. Server wird beendet.');
+    process.exit(1);
+  }
+})();

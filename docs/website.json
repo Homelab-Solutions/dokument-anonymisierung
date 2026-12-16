@@ -1,0 +1,16 @@
+{
+  "title_de": "DocShade",
+  "title_en": "DocShade",
+  "summary_de": "Ganze Tagesordnungspunkte und andere Dokumente im Hintergrund anonymisieren – nur mit einer eigenen Ollama-KI – und das Ergebnis sicher an einen KI-Assistenten weitergeben.",
+  "summary_en": "Anonymise whole agenda items and other documents in the background – using only your own Ollama AI – and pass the result safely to an AI assistant.",
+  "description_de": "DocShade nimmt eine oder mehrere Dateien entgegen – PDF (auch eingescannte Seiten per Texterkennung), DOCX, Text und Bilder – und ersetzt personenbezogene Angaben durch Platzhalter wie [PERSON_1]. Feste Muster wie IBAN, Telefonnummern, E-Mail- und Postadressen erkennt ein Regelwerk mit Prüfsummen; Namen, Firmen und Orte im Fließtext erkennt ein lokales Ollama-Modell. Gleiche Angaben bekommen in allen Dateien denselben Platzhalter.\n\nDas Ergebnis lässt sich mit einem Klick für einen KI-Assistenten kopieren oder als TXT/DOCX herunterladen. Dessen Antwort kann DocShade anschließend wieder zurückübersetzen. Die Ersetzungsliste bleibt verschlüsselt auf dem eigenen Server; Originaldateien werden nicht gespeichert. Optional kann ein lokales oder ein Ollama-Cloud-Modell eine Frage zum bereits anonymisierten Text beantworten.\n\nDie App besteht aus einem Node.js-Backend mit React-Oberfläche und MariaDB und läuft als Docker-Container mit Tesseract und Poppler.",
+  "description_en": "DocShade accepts one or more files – PDF (including scanned pages via OCR), DOCX, text and images – and replaces personal data with placeholders such as [PERSON_1]. Fixed patterns like IBANs, phone numbers, email and postal addresses are detected by checksum-based rules; names, companies and places in running text are detected by a local Ollama model. The same value gets the same placeholder across all files.\n\nThe result can be copied for an AI assistant with one click or downloaded as TXT/DOCX, and the assistant's answer can be translated back. The mapping stays encrypted on your own server; original files are not stored. Optionally a local or Ollama cloud model can answer a question about the already anonymised text.\n\nThe app consists of a Node.js backend with a React interface and MariaDB and runs as a Docker container with Tesseract and Poppler.",
+  "tags": [
+    "Datenschutz",
+    "KI",
+    "Anonymisierung",
+    "Ollama",
+    "Node.js",
+    "Docker"
+  ]
+}
