@@ -1,12 +1,12 @@
 # DocShade – eigenständiges Image für die Veröffentlichung (lokaler Testbetrieb: Dockerfile.dev)
-FROM node:20-bookworm-slim AS oberflaeche
+FROM mirror.gcr.io/library/node:20-bookworm-slim AS oberflaeche
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM node:20-bookworm-slim
+FROM mirror.gcr.io/library/node:20-bookworm-slim
 LABEL org.opencontainers.image.source="https://github.com/Homelab-Solutions/dokument-anonymisierung"
 RUN apt-get update \
  && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-deu gosu \
