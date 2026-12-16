@@ -332,3 +332,16 @@ MIT-Lizenz, siehe die Datei `LICENSE` im Projekt.
 ## English summary
 
 DocShade anonymises personal data in one or more uploaded documents (PDF incl. scans via OCR, DOCX, TXT, images) in the background, using pattern rules and a local Ollama model only; the result can be copied for use in an external assistant or downloaded as TXT/DOCX. Node.js backend, React frontend, MariaDB; runs with Docker (port 3004).
+
+## Betrieb als Container
+
+Image: `ghcr.io/homelab-solutions/dokument-anonymisierung` (linux/amd64). Unraid-Vorlage: `templates/dokument-anonymisierung.xml`.
+Weboberfläche auf Port 3004, Daten unter `/app/data` (PUID/PGID, Standard 99:100).
+
+Benötigt eine vorhandene, leere MariaDB/MySQL-Datenbank (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) und Ollama.
+
+Ersten Administrator anlegen: auf der Anmeldeseite registrieren, dann in der Container-Konsole
+`node scripts/notfall-token.js` ausführen und mit dem Token über die Wiederherstellung das Konto zum Administrator machen.
+
+Update: neues Image ziehen und den Container neu erstellen. Sicherung: den Datenordner kopieren.
+Zurück auf eine frühere Version: den entsprechenden Versions-Tag verwenden.

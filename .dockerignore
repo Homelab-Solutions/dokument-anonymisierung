@@ -1,3 +1,11 @@
-# Nur das Dockerfile wird für das Image gebraucht (Code kommt per Bind-Mount)
+# Positivliste: nur was das Image braucht (Dockerfile.dev braucht keine Dateien)
 *
-!Dockerfile
+!backend
+!frontend
+!db-scripts
+!docker-entrypoint.sh
+**/node_modules
+**/.env*
+**/test
+frontend/dist
+**/*.log

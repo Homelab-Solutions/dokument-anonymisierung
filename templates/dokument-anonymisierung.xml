@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>DocShade</Name>
+  <Repository>ghcr.io/homelab-solutions/dokument-anonymisierung:latest</Repository>
+  <Registry>https://github.com/Homelab-Solutions/dokument-anonymisierung/pkgs/container/dokument-anonymisierung</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Homelab-Solutions/dokument-anonymisierung/issues</Support>
+  <Project>https://github.com/Homelab-Solutions/dokument-anonymisierung</Project>
+  <Overview>Dokumente vor der Weitergabe an KI-Dienste anonymisieren: Texterkennung, Ersetzung von Namen, Adressen und Kontodaten durch Platzhalter mit lokaler KI (Ollama). Braucht eine MariaDB/MySQL-Datenbank.</Overview>
+  <Category>AI: Productivity: Security:</Category>
+  <Icon>https://raw.githubusercontent.com/homelab-solutions/dokument-anonymisierung/main/dokument-anonymisierung-icon.png</Icon>
+  <WebUI>http://[IP]:[PORT:3004]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/homelab-solutions/dokument-anonymisierung/main/templates/dokument-anonymisierung.xml</TemplateURL>
+  <Config Name="WebUI-Port" Target="3004" Default="3004" Mode="tcp" Description="Port der Weboberfläche" Type="Port" Display="always" Required="true" Mask="false">3004</Config>
+  <Config Name="Daten" Target="/app/data" Default="/mnt/user/appdata/dokument-anonymisierung" Mode="rw" Description="Persistente Daten" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dokument-anonymisierung</Config>
+  <Config Name="DB_HOST" Target="DB_HOST" Default="" Mode="" Description="Adresse der MariaDB/MySQL-Datenbank" Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="DB_NAME" Target="DB_NAME" Default="docshade" Mode="" Description="Name der (leeren, vorhandenen) Datenbank" Type="Variable" Display="always" Required="true" Mask="false">docshade</Config>
+  <Config Name="DB_USER" Target="DB_USER" Default="docshade" Mode="" Description="Datenbank-Benutzer" Type="Variable" Display="always" Required="true" Mask="false">docshade</Config>
+  <Config Name="DB_PASSWORD" Target="DB_PASSWORD" Default="" Mode="" Description="Datenbank-Passwort" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="OLLAMA_URL" Target="OLLAMA_URL" Default="" Mode="" Description="Adresse von Ollama, z. B. http://SERVER:11434 (auch später in der Administration)" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="FRONTEND_URL" Target="FRONTEND_URL" Default="" Mode="" Description="Adresse der Weboberfläche, z. B. http://SERVER:3004" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="JWT_SECRET" Target="JWT_SECRET" Default="" Mode="" Description="leer = wird erzeugt und im Datenordner gespeichert" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer-ID der App und der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppen-ID der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>
