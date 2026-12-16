@@ -15,7 +15,6 @@ WORKDIR /app/backend
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev
 COPY backend/server.js ./
-COPY backend/controllers ./controllers
 COPY backend/middleware ./middleware
 COPY backend/routes ./routes
 COPY backend/scripts ./scripts
