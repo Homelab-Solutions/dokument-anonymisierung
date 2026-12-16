@@ -288,7 +288,7 @@ docker-compose exec mariadb mysql -e "DELETE FROM requests WHERE created_at < DA
 - Datenbank optimieren: siehe ADMIN.md
 
 ### Level 3: Technical Support
-- E-Mail: technical@docshade.de
+- E-Mail: info@mildenberger.ms
 - GitHub Issues (falls verfügbar)
 - Logs bereitstellen
 
@@ -306,6 +306,6 @@ docker-compose exec mariadb mysql -e "DELETE FROM requests WHERE created_at < DA
 
 ---
 
-**Version:** 1.0.0  
-**Letzte Aktualisierung:** September 2024  
+**Version:** 1.0.3  
+**Letzte Aktualisierung:** Dezember 2026  
 **Status:** Ready for Deployment ✅

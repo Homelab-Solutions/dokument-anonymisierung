@@ -299,7 +299,7 @@ docker-compose up -d    # Neu starten
 ## 📞 Support
 
 - **Dokumentation:** Siehe `docs/` Ordner
-- **E-Mail:** info@docshade.de
+- **E-Mail:** info@mildenberger.ms
 - **Issues:** GitHub Issues (falls verfügbar)
 
 ## 📝 Lizenz
@@ -315,8 +315,8 @@ Beiträge sind willkommen! Bitte erstellen Sie einen Pull Request mit:
 
 ---
 
-**Version:** 1.0.0  
-**Letzte Aktualisierung:** September 2024  
+**Version:** 1.0.3  
+**Letzte Aktualisierung:** Dezember 2026  
 **Status:** ✅ Production Ready
 
 ## Download

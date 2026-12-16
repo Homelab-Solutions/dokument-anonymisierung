@@ -9,7 +9,7 @@ QUICKSTART.md, OLLAMA_SETUP.md und docs/.
 PROJEKTNAME: DocShade (KI-basierte Dokumentenanonymisierung)
 VERSION: 1.0.0
 STATUS: ✅ Production Ready
-DATUM: September 2024
+DATUM: Dezember 2026
 
 ================================================================================
 📊 PROJEKTSTATISTIKEN
@@ -329,7 +329,7 @@ Links:
 Projekt: DocShade v1.0.0
 Lizenz: MIT (für Open Source)
 Autor: AppFactory Testumgebung
-Erstellt: September 2024
+Erstellt: Dezember 2026
 Status: Production Ready ✅
 
 ================================================================================

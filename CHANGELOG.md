@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.3] - 2026-12-16
+
+- Kontaktadresse ist info@mildenberger.ms; erfundene Firmenangaben im Impressum entfernt, Datumsangaben berichtigt.
+
 ## [1.0.2] - 2026-12-16
 
 - Image-Bau: Basis-Image kommt aus dem Spiegel mirror.gcr.io, weil die Anmeldung bei Docker Hub auf GitHub scheiterte.

@@ -21,7 +21,7 @@ export default function Legal({ page }) {
               <section>
                 <h2 className="text-2xl font-bold text-gray-900">1. Verantwortlicher</h2>
                 <p>DocShade - Sichere Dokumentenanonymisierung</p>
-                <p>Kontakt: info@docshade.de</p>
+                <p>Kontakt: info@mildenberger.ms</p>
               </section>
 
               <section>
@@ -64,7 +64,7 @@ export default function Legal({ page }) {
                   <li>Datenportabilität (Art. 20 DSGVO)</li>
                   <li>Widerspruch gegen Verarbeitung (Art. 21 DSGVO)</li>
                 </ul>
-                <p className="mt-4">Zur Ausübung dieser Rechte kontaktieren Sie bitte: info@docshade.de</p>
+                <p className="mt-4">Zur Ausübung dieser Rechte kontaktieren Sie bitte: info@mildenberger.ms</p>
               </section>
 
               <section>
@@ -79,7 +79,7 @@ export default function Legal({ page }) {
 
               <section>
                 <h2 className="text-2xl font-bold text-gray-900">7. Kontakt zum Datenschutzbeauftragten</h2>
-                <p>Datenschutzbeauftragte: datenschutz@docshade.de</p>
+                <p>Kontakt zum Datenschutz: info@mildenberger.ms</p>
               </section>
             </article>
           </>
@@ -91,33 +91,15 @@ export default function Legal({ page }) {
               <section>
                 <h2 className="text-2xl font-bold text-gray-900">Verantwortlich für den Inhalt</h2>
                 <p>
-                  <strong>DocShade - Sichere Dokumentenanonymisierung</strong><br />
-                  Musterstraße 123<br />
-                  12345 Musterhausen<br />
-                  Deutschland
+                  Verantwortlich ist, wer diese DocShade-Installation betreibt. Name und Anschrift des Betreibers sind hier vor dem öffentlichen Betrieb einzutragen.
                 </p>
               </section>
 
               <section>
-                <h2 className="text-2xl font-bold text-gray-900">Kontaktdaten</h2>
+                <h2 className="text-2xl font-bold text-gray-900">Kontakt zur Software</h2>
                 <p>
-                  <strong>E-Mail:</strong> info@docshade.de<br />
-                  <strong>Telefon:</strong> +49 (0) 123 456789<br />
-                  <strong>Website:</strong> www.docshade.de
-                </p>
-              </section>
-
-              <section>
-                <h2 className="text-2xl font-bold text-gray-900">Geschäftsführer</h2>
-                <p>Max Mustermann</p>
-              </section>
-
-              <section>
-                <h2 className="text-2xl font-bold text-gray-900">Registrierung</h2>
-                <p>
-                  Handelsregister: HRB 123456<br />
-                  Amtsgericht: Musterstadt<br />
-                  Umsatzsteuer-ID: DE123456789
+                  <strong>E-Mail:</strong> info@mildenberger.ms<br />
+                  <strong>Stand:</strong> Dezember 2026
                 </p>
               </section>
 
