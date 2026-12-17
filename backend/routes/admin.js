@@ -26,6 +26,7 @@ router.get('/theme', verifyToken, verifyAdmin, async (req, res) => {
 
 router.post('/theme/:key', verifyToken, verifyAdmin, async (req, res) => {
   try {
+    if (!String(req.params.key).startsWith('theme_')) return res.status(400).json({ error: 'Nur Design-Einstellungen' });
     if (istKiSchluessel(req.params.key)) return res.status(400).json({ error: 'KI-Einstellungen nur über Administration → KI (Ollama)' });
     const { value } = req.body;
     if (req.params.key === 'registrierung_modus' && !['aus', 'freigabe', 'offen'].includes(value)) return res.status(400).json({ error: 'Ungültiger Registrierungs-Modus' });
@@ -61,7 +62,10 @@ router.get('/users', verifyToken, verifyAdmin, async (req, res) => {
   try {
     const conn = await pool.getConnection();
     const [users] = await conn.query(
-      'SELECT id, email, name, role, approved, two_fa_enabled, created_at FROM users WHERE deleted_at IS NULL'
+      `SELECT id, email, name, role, approved, two_fa_enabled, two_fa_method, created_at, gesperrt_at, must_change_password, email_bestaetigt,
+              (pause_bis IS NOT NULL AND pause_bis > NOW()) AS pausiert,
+              (SELECT COUNT(*) FROM zugangslinks z WHERE z.user_id = users.id) AS zugangslinks
+         FROM users WHERE deleted_at IS NULL`
     );
     conn.release();
     res.json(users);
@@ -96,10 +100,10 @@ async function sendeZugang(req, { email, name, passwort, neu }) {
     await require('../utils/emailService').sendeMail({
       to: email,
       subject: neu ? 'DocShade – Ihr Zugang' : 'DocShade – neues Passwort',
-      text: `Hallo ${name},\n\n${neu ? 'für Sie wurde ein Zugang zu DocShade angelegt.' : 'für Ihren DocShade-Zugang wurde ein neues Passwort vergeben.'}\n\nAdresse: ${link}\nAnmeldename: ${email}\nPasswort: ${passwort}\n\nBitte ändern Sie das Passwort nach der Anmeldung unter „Meine Einstellungen“.`,
+      text: `Hallo ${name},\n\n${neu ? 'für Sie wurde ein Zugang zu DocShade angelegt.' : 'für Ihren DocShade-Zugang wurde ein neues Passwort vergeben.'}\n\nAdresse: ${link}\nAnmeldename: ${email}\nPasswort: ${passwort}\n\nDas Passwort gilt nur für die erste Anmeldung: Danach legen Sie ein eigenes Passwort fest.`,
       html: `<p>Hallo ${esc(name)},</p><p>${neu ? 'für Sie wurde ein Zugang zu DocShade angelegt.' : 'für Ihren DocShade-Zugang wurde ein neues Passwort vergeben.'}</p>
 <p>Adresse: <a href="${esc(link)}">${esc(link)}</a><br>Anmeldename: ${esc(email)}<br>Passwort: <code style="font-size:16px">${esc(passwort)}</code></p>
-<p>Bitte ändern Sie das Passwort nach der Anmeldung unter „Meine Einstellungen“.</p>`
+<p>Das Passwort gilt nur für die erste Anmeldung: Danach legen Sie ein eigenes Passwort fest.</p>`
     });
     return { versendet: true };
   } catch (err) {
@@ -150,12 +154,13 @@ router.post('/users/create', verifyToken, verifyAdmin, async (req, res) => {
       // Adresse gehörte zu einem gelöschten Konto: als neues Konto wiederverwenden (dessen Aufträge sind schon gelöscht)
       id = vorhanden[0].id;
       await pool.query(
-        `UPDATE users SET name = ?, password = ?, role = ?, approved = 1, deleted_at = NULL, two_fa_enabled = 0, two_fa_method = NULL WHERE id = ?`,
+        `UPDATE users SET name = ?, password = ?, role = ?, approved = 1, deleted_at = NULL, two_fa_enabled = 0, two_fa_method = NULL,
+           must_change_password = 1, email_bestaetigt = 1, gesperrt_at = NULL, fehlversuche = 0, pause_bis = NULL, passwort_geaendert_at = NOW() WHERE id = ?`,
         [name, hash, role, id]
       );
       await pool.query('DELETE FROM settings WHERE user_id = ?', [id]).catch(() => {});
     } else {
-      const [r] = await pool.query('INSERT INTO users (email, name, password, role, approved) VALUES (?, ?, ?, ?, 1)', [email, name, hash, role]);
+      const [r] = await pool.query('INSERT INTO users (email, name, password, role, approved, must_change_password, email_bestaetigt) VALUES (?, ?, ?, ?, 1, 1, 1)', [email, name, hash, role]);
       id = r.insertId;
     }
     await pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, 'admin_user_created', `Benutzer ${id} angelegt`]).catch(() => {});
@@ -193,6 +198,7 @@ router.patch('/users/:id', verifyToken, verifyAdmin, async (req, res) => {
       neu.role = req.body.role;
     }
     if (req.body.approved !== undefined) neu.approved = !!req.body.approved;
+    if (req.body.zwei_fa_zuruecksetzen === true && id === req.userId) return res.status(400).json({ error: 'Die eigene Zwei-Faktor-Anmeldung bitte unter „Meine Einstellungen“ ändern.' });
 
     if (id === req.userId && (neu.role !== u.role || neu.approved !== !!u.approved)) {
       return res.status(400).json({ error: 'Die eigene Rolle und Freigabe kann man nicht selbst ändern.' });
@@ -202,6 +208,20 @@ router.patch('/users/:id', verifyToken, verifyAdmin, async (req, res) => {
     }
 
     await pool.query('UPDATE users SET name = ?, email = ?, role = ?, approved = ? WHERE id = ?', [neu.name, neu.email, neu.role, neu.approved ? 1 : 0, id]);
+    const vermerk = (aktion) => pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, aktion, `Benutzer ${id}`]).catch(() => {});
+    if (req.body.entsperren === true) {
+      await pool.query('UPDATE users SET gesperrt_at = NULL, fehlversuche = 0, pause_bis = NULL WHERE id = ?', [id]);
+      vermerk('admin_konto_entsperrt');
+    }
+    if (req.body.zwei_fa_zuruecksetzen === true) {
+      await pool.query('UPDATE users SET two_fa_enabled = 0, two_fa_method = NULL WHERE id = ?', [id]);
+      await pool.query('DELETE FROM user_totp_secrets WHERE user_id = ?', [id]);
+      vermerk('admin_2fa_zurueckgesetzt');
+    }
+    if (req.body.email_bestaetigen === true) {
+      await pool.query('UPDATE users SET email_bestaetigt = 1 WHERE id = ?', [id]);
+      vermerk('admin_email_bestaetigt');
+    }
     await pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, 'admin_user_updated', `Benutzer ${id} geändert`]).catch(() => {});
     res.json({ message: `Benutzer „${neu.name}“ gespeichert.`, benutzer: { id, ...neu } });
   } catch (err) {
@@ -218,7 +238,8 @@ router.post('/users/:id/neues-passwort', verifyToken, verifyAdmin, async (req, r
     const [[u]] = await pool.query('SELECT id, email, name FROM users WHERE id = ? AND deleted_at IS NULL', [id]);
     if (!u) return res.status(404).json({ error: 'Benutzer nicht gefunden.' });
     const passwort = startPasswort();
-    await pool.query('UPDATE users SET password = ? WHERE id = ?', [await bcrypt.hash(passwort, 10), id]);
+    // Vom Admin vergebenes Einmalpasswort: Wechsel bei der nächsten Anmeldung Pflicht, bisherige Anmeldungen enden
+    await pool.query('UPDATE users SET password = ?, must_change_password = 1, passwort_geaendert_at = NOW(), fehlversuche = 0, pause_bis = NULL WHERE id = ?', [await bcrypt.hash(passwort, 10), id]);
     await pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, 'admin_password_reset', `Benutzer ${id}`]).catch(() => {});
     const mail = await sendeZugang(req, { email: u.email, name: u.name, passwort, neu: false });
     res.json(zugangsAntwort(`Neues Passwort für „${u.name}“ vergeben.`, mail, passwort));
@@ -253,6 +274,38 @@ router.delete('/users/:id', verifyToken, verifyAdmin, async (req, res) => {
   }
 });
 
+/** Adresse, unter der der Server diesen Browser sieht (für die Netzliste). */
+router.get('/meine-adresse', verifyToken, verifyAdmin, (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ adresse: require('../utils/sicherheit').verbindungsAdresse(req) });
+});
+
+/* Zugangslinks: Anmeldung ohne Passwort für einen Benutzer (nie für Administratoren). Der Link wird nur einmal angezeigt. */
+router.get('/users/:id/zugangslinks', verifyToken, verifyAdmin, async (req, res) => {
+  const [z] = await pool.query('SELECT id, bezeichnung, created_at, zuletzt_at FROM zugangslinks WHERE user_id = ? ORDER BY id', [parseInt(req.params.id, 10)]);
+  res.set('Cache-Control', 'no-store').json(z);
+});
+router.post('/users/:id/zugangslinks', verifyToken, verifyAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const [[u]] = await pool.query('SELECT role FROM users WHERE id = ? AND deleted_at IS NULL', [id]);
+    if (!u) return res.status(404).json({ error: 'Benutzer nicht gefunden.' });
+    if (u.role === 'admin') return res.status(400).json({ error: 'Für Administratoren gibt es keine Zugangslinks (Anmeldung immer mit Passwort).' });
+    const token = require('crypto').randomBytes(32).toString('base64url');
+    const bezeichnung = String((req.body && req.body.bezeichnung) || '').trim().slice(0, 100) || null;
+    await pool.query('INSERT INTO zugangslinks (user_id, token_hash, bezeichnung) VALUES (?, ?, ?)', [id, require('../utils/sicherheit').sha(token), bezeichnung]);
+    await pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, 'admin_zugangslink_erstellt', `Benutzer ${id}`]).catch(() => {});
+    res.set('Cache-Control', 'no-store').json({ link: `${appAdresse(req)}/zugang#${token}`, message: 'Zugangslink erstellt. Er wird nur jetzt angezeigt.' });
+  } catch (err) {
+    console.error('Zugangslink:', err.message);
+    res.status(500).json({ error: 'Zugangslink konnte nicht erstellt werden.' });
+  }
+});
+router.delete('/users/:id/zugangslinks/:lid', verifyToken, verifyAdmin, async (req, res) => {
+  const [r] = await pool.query('DELETE FROM zugangslinks WHERE id = ? AND user_id = ?', [parseInt(req.params.lid, 10), parseInt(req.params.id, 10)]);
+  await pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, 'admin_zugangslink_widerrufen', `Benutzer ${req.params.id}`]).catch(() => {});
+  res.json({ message: r.affectedRows ? 'Zugangslink widerrufen.' : 'Nicht gefunden.' });
+});
+
 router.get('/settings', verifyToken, verifyAdmin, async (req, res) => {
   try {
     const conn = await pool.getConnection();
@@ -276,40 +329,24 @@ router.get('/settings', verifyToken, verifyAdmin, async (req, res) => {
 
 router.post('/settings/:key', verifyToken, verifyAdmin, async (req, res) => {
   try {
-    if (req.params.key === 'smtp_password_gesetzt') return res.status(400).json({ error: 'Ungültiger Schlüssel' });
-    if (istKiSchluessel(req.params.key)) return res.status(400).json({ error: 'KI-Einstellungen nur über Administration → KI (Ollama)' });
-    const { value } = req.body;
-    if (req.params.key === 'registrierung_modus' && !['aus', 'freigabe', 'offen'].includes(value)) return res.status(400).json({ error: 'Ungültiger Registrierungs-Modus' });
     const { key } = req.params;
-
-    const conn = await pool.getConnection();
-    const [existing] = await conn.query(
-      'SELECT id FROM admin_settings WHERE setting_key = ?',
-      [key]
-    );
-
-    if (existing.length > 0) {
-      await conn.query(
-        'UPDATE admin_settings SET setting_value = ?, updated_at = NOW() WHERE setting_key = ?',
-        [value, key]
-      );
-    } else {
-      await conn.query(
-        'INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?)',
-        [key, value]
-      );
+    if (key === 'smtp_password_gesetzt') return res.status(400).json({ error: 'Ungültiger Schlüssel' });
+    if (istKiSchluessel(key)) return res.status(400).json({ error: 'KI-Einstellungen nur über Administration → KI (Ollama)' });
+    const value = req.body.value;
+    if (key === 'registrierung_modus' && !['aus', 'freigabe', 'offen'].includes(value)) return res.status(400).json({ error: 'Ungültiger Registrierungs-Modus' });
+    const sicherheit = require('../utils/sicherheit');
+    const fehler = sicherheit.pruefeEinstellung(key, String(value ?? ''));
+    if (fehler) return res.status(400).json({ error: fehler });
+    if (key === 'vertrauen_benutzer' && value) {
+      const [[u]] = await pool.query('SELECT role FROM users WHERE id = ?', [parseInt(value, 10)]);
+      if (!u || u.role === 'admin') return res.status(400).json({ error: 'Administratoren können nicht ohne Anmeldung arbeiten.' });
     }
-
-    conn.release();
-
-    if (key.startsWith('smtp_')) {
-      require('../utils/emailService').initializeTransporter();
-    }
-
-    res.json({ message: 'Einstellung aktualisiert' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Fehler beim Aktualisieren der Einstellung' });
+    await pool.query('INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()', [key, String(value ?? '')]);
+    if (key.startsWith('smtp_')) require('../utils/emailService').initializeTransporter();
+    res.json({ message: 'Setting gespeichert' });
+  } catch (error) {
+    console.error('Einstellung speichern:', error.message);
+    res.status(500).json({ error: 'Einstellung konnte nicht gespeichert werden' });
   }
 });
 
@@ -364,6 +401,17 @@ router.get('/ai-engines', verifyToken, verifyAdmin, async (req, res) => {
 router.post('/ai-engines/:key', verifyToken, verifyAdmin, async (req, res) => {
   try {
     const { key } = req.params;
+    const sicherheit = require('../utils/sicherheit');
+    if (Object.prototype.hasOwnProperty.call(sicherheit.STANDARD, key)) {
+      const fehler = sicherheit.pruefeEinstellung(key, String(value ?? ''));
+      if (fehler) return res.status(400).json({ error: fehler });
+      if (key === 'vertrauen_benutzer' && value) {
+        const [[z]] = await pool.query('SELECT role FROM users WHERE id = ? AND deleted_at IS NULL', [value]);
+        if (!z) return res.status(400).json({ error: 'Benutzer nicht gefunden' });
+        if (z.role === 'admin') return res.status(400).json({ error: 'Ein Administrator kann nicht ohne Anmeldung arbeiten. Bitte einen normalen Benutzer wählen.' });
+      }
+      await pool.query('INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)', [req.userId, 'admin_sicherheit_geaendert', `${key} = ${value}`]).catch(() => {});
+    }
     const value = String((req.body && req.body.value) || '').trim();
     if (!KI_SCHLUESSEL.has(key)) return res.status(400).json({ error: 'Unbekannte Einstellung' });
 

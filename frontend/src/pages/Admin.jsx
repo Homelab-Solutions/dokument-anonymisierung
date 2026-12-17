@@ -4,6 +4,8 @@ import axios from 'axios'
 import Header from '../components/Header'
 import Benutzerverwaltung from '../components/Benutzerverwaltung'
 import MailEinrichtung from '../components/MailEinrichtung'
+import AnmeldungSicherheit from '../components/AnmeldungSicherheit'
+import PasswortFeld from '../components/PasswortFeld'
 
 export default function Admin({ user, onLogout, theme, onThemeChange }) {
   const [activeTab, setActiveTab] = useState('general')
@@ -23,7 +25,7 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
   }, [message])
   const BEZEICHNUNG = {
     smtp_host: 'SMTP-Host', smtp_port: 'SMTP-Port', smtp_user: 'Benutzername', smtp_password: 'SMTP-Passwort',
-    smtp_from: 'Von-Adresse', registrierung_modus: 'Registrierung', smtp_secure: 'SSL/TLS', theme_modus: 'Design', theme_primary_color: 'Primärfarbe'
+    smtp_from: 'Von-Adresse', registrierung_modus: 'Registrierung', zwei_fa_modus: 'Zwei-Faktor-Anmeldung', angemeldet_bleiben: 'Angemeldet bleiben', passwort_anmeldung: 'Anmeldung mit Passwort', vertrauen_netze: 'Vertrauenswürdige Netze', vertrauen_benutzer: 'Benutzer im vertrauenswürdigen Netz', smtp_secure: 'SSL/TLS', theme_modus: 'Design', theme_primary_color: 'Primärfarbe'
   }
   const uhrzeit = () => new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   /** Speichert verzögert (nach kurzer Tipppause) und zeigt den Zustand sichtbar an. */
@@ -128,7 +130,6 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
   const jetzt = () => new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
   const [smtpPw, setSmtpPw] = useState('')
-  const [pwZeigen, setPwZeigen] = useState(false)
   /** Passwort erst auf Knopfdruck speichern und gleich die Anmeldung am Server prüfen. */
   const speicherePasswort = async () => {
     setMailLaeuft('pruefen')
@@ -308,8 +309,8 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
                 <div className="space-y-2 mt-1">
                   {[
                     ['aus', '🔒 Aus', 'Niemand kann sich selbst registrieren. Neue Benutzer legst du unter „Benutzer“ an.'],
-                    ['freigabe', '✋ Mit Freigabe', 'Jeder kann sich registrieren, das Konto ist aber erst nach deiner Freigabe nutzbar. Du bekommst eine Hinweis-Mail.'],
-                    ['offen', '🔓 Offen', 'Jeder kann sich registrieren und sofort loslegen.']
+                    ['freigabe', '✋ Mit Freigabe', 'Jeder kann sich registrieren und muss die E-Mail-Adresse bestätigen; nutzbar ist das Konto erst nach deiner Freigabe. Du bekommst eine Hinweis-Mail.'],
+                    ['offen', '🔓 Offen', 'Jeder kann sich registrieren und nach Bestätigung der E-Mail-Adresse sofort loslegen.']
                   ].map(([wert, titel, text]) => (
                     <label key={wert} className={`flex gap-3 p-3 rounded-lg border cursor-pointer ${(settings.registrierung_modus || 'freigabe') === wert ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                       <input type="radio" name="registrierung_modus" value={wert} className="mt-1"
@@ -322,7 +323,9 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
                     </label>
                   ))}
                 </div>
+                <p className="text-xs text-gray-600 mt-2">Registrieren geht nur mit eingerichtetem E-Mail-Versand (Bestätigungslink). Schutz gegen Bots: verstecktes Feld, Mindestzeit, Grenzen je Adresse; unbestätigte Konten verschwinden nach zwei Tagen.</p>
               </fieldset>
+              <AnmeldungSicherheit settings={settings} speichere={handleSaveSettings} />
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Anwendungsname</label>
                 <input
@@ -357,7 +360,7 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Ollama-Adresse</label>
                 <div className="flex gap-2">
                   <input type="text" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} className="input-field flex-1"
-                    placeholder="http://10.10.10.30:11434" />
+                    placeholder="http://<ollama-host>:11434" />
                   <button onClick={handleSaveOllamaUrl} disabled={pruefeOllama || !ollamaUrl} className="btn-primary px-4">
                     {pruefeOllama ? '🔄 Prüfe …' : 'Prüfen & speichern'}
                   </button>
@@ -436,16 +439,13 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Passwort</label>
                   <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); speicherePasswort() }}>
-                    <input
-                      type={pwZeigen ? 'text' : 'password'}
+                    <div className="flex-1"><PasswortFeld
                       value={smtpPw}
                       onChange={(e) => setSmtpPw(e.target.value)}
                       placeholder={settings.smtp_password_gesetzt ? 'hinterlegt – zum Ändern neu eingeben' : 'Passwort des Postfachs'}
                       autoComplete="new-password"
-                      className="input-field flex-1"
                       aria-label="SMTP-Passwort"
-                    />
-                    <button type="button" className="btn-secondary px-3" onClick={() => setPwZeigen(!pwZeigen)} aria-label={pwZeigen ? 'Passwort verbergen' : 'Passwort anzeigen'} title={pwZeigen ? 'verbergen' : 'anzeigen'}>{pwZeigen ? '🙈' : '👁️'}</button>
+                    /></div>
                     <button type="submit" className="btn-primary whitespace-nowrap" disabled={!smtpPw || mailLaeuft !== ''}>Speichern & prüfen</button>
                   </form>
                   <p className="text-xs text-gray-600 mt-1">Wird erst mit „Speichern & prüfen“ übernommen und dann sofort am Server getestet.</p>

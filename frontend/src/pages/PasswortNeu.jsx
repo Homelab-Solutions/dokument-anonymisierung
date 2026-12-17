@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
+import PasswortFeld from '../components/PasswortFeld'
 
 /** Neues Passwort über den Einmal-Link aus der E-Mail festlegen. */
 export default function PasswortNeu() {
@@ -9,7 +10,6 @@ export default function PasswortNeu() {
   const [gueltig, setGueltig] = useState(null)
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
-  const [zeigen, setZeigen] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState('')
   const [fertig, setFertig] = useState('')
@@ -66,14 +66,11 @@ export default function PasswortNeu() {
               {fehler && <p role="alert" className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">{fehler}</p>}
               <div>
                 <label htmlFor="pn-1" className="block text-sm font-medium text-gray-700 mb-2">Neues Passwort (mind. 10 Zeichen)</label>
-                <div className="flex gap-2">
-                  <input id="pn-1" type={zeigen ? 'text' : 'password'} className="input-field flex-1" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" required />
-                  <button type="button" className="btn-secondary px-3" onClick={() => setZeigen(!zeigen)} aria-label={zeigen ? 'Passwort verbergen' : 'Passwort anzeigen'}>{zeigen ? '🙈' : '👁️'}</button>
-                </div>
+                <PasswortFeld id="pn-1" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" required />
               </div>
               <div>
                 <label htmlFor="pn-2" className="block text-sm font-medium text-gray-700 mb-2">Neues Passwort wiederholen</label>
-                <input id="pn-2" type={zeigen ? 'text' : 'password'} className="input-field" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" required />
+                <PasswortFeld id="pn-2" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" required />
               </div>
               <p className="text-xs text-gray-600">Danach werden alle bisherigen Anmeldungen dieses Kontos auf anderen Geräten abgemeldet.</p>
               <button type="submit" className="btn-primary w-full py-3" disabled={laeuft}>{laeuft ? '⏳ Wird gespeichert …' : 'Passwort speichern'}</button>

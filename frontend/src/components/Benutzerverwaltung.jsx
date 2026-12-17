@@ -22,6 +22,58 @@ function EinmalPasswort({ daten, onSchliessen }) {
   )
 }
 
+/** Zugangslinks: Anmeldung ohne Passwort für diesen Benutzer. Der Link wird nur beim Erstellen angezeigt. */
+function Zugangslinks({ u, melde, onGeaendert }) {
+  const [liste, setListe] = useState([])
+  const [neuerLink, setNeuerLink] = useState('')
+  const [bez, setBez] = useState('')
+  const lade = () => axios.get(`/api/admin/users/${u.id}/zugangslinks`, auth()).then((r) => setListe(r.data)).catch(() => {})
+  useEffect(() => { lade() }, [])
+  const erstellen = async () => {
+    try {
+      const r = await axios.post(`/api/admin/users/${u.id}/zugangslinks`, { bezeichnung: bez }, auth())
+      setNeuerLink(r.data.link); setBez(''); lade(); onGeaendert()
+    } catch (err) { melde('Fehler: ' + fehler(err)) }
+  }
+  const widerrufen = async (l) => {
+    if (!window.confirm('Diesen Zugangslink widerrufen? Er funktioniert dann sofort nicht mehr.')) return
+    try {
+      const r = await axios.delete(`/api/admin/users/${u.id}/zugangslinks/${l.id}`, auth())
+      melde(r.data.message); lade(); onGeaendert()
+    } catch (err) { melde('Fehler: ' + fehler(err)) }
+  }
+  return (
+    <div className="pt-3 border-t border-gray-200 space-y-2">
+      <p className="text-sm font-medium text-gray-900">🔗 Zugangslinks (Anmeldung ohne Passwort)</p>
+      <p className="text-xs text-gray-600">Wer den Link hat, ist als {u.name} angemeldet. Nur sicher weitergeben; bei Verlust widerrufen.</p>
+      {neuerLink && (
+        <div role="alert" className="p-3 rounded-lg border-2 border-amber-400 bg-amber-50 text-amber-900 text-sm space-y-2">
+          <p className="font-semibold">Neuer Link – wird nur jetzt angezeigt</p>
+          <code className="block break-all bg-white p-2 rounded border border-amber-300 select-all">{neuerLink}</code>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary text-sm" onClick={() => navigator.clipboard?.writeText(neuerLink)}>📋 Kopieren</button>
+            <button type="button" className="btn-secondary text-sm" onClick={() => setNeuerLink('')}>Ausblenden</button>
+          </div>
+        </div>
+      )}
+      {liste.length > 0 && (
+        <ul className="text-sm space-y-1">
+          {liste.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center gap-2">
+              <span className="flex-1">{l.bezeichnung || 'ohne Bezeichnung'} · erstellt {new Date(l.created_at).toLocaleDateString('de-DE')} · {l.zuletzt_at ? `zuletzt ${new Date(l.zuletzt_at).toLocaleString('de-DE')}` : 'noch nicht benutzt'}</span>
+              <button type="button" className="btn-secondary text-xs" onClick={() => widerrufen(l)}>Widerrufen</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
+        <input className="input-field flex-1" placeholder="Bezeichnung, z. B. Büro-PC" value={bez} maxLength={100} onChange={(e) => setBez(e.target.value)} aria-label="Bezeichnung des Zugangslinks" />
+        <button type="button" className="btn-secondary whitespace-nowrap" onClick={erstellen}>➕ Link erstellen</button>
+      </div>
+    </div>
+  )
+}
+
 function BearbeitenFormular({ u, ich, onGespeichert, onAbbrechen, melde, setEinmal }) {
   const [f, setF] = useState({ name: u.name, email: u.email, role: u.role, approved: !!u.approved })
   const [laeuft, setLaeuft] = useState('')
@@ -44,6 +96,15 @@ function BearbeitenFormular({ u, ich, onGespeichert, onAbbrechen, melde, setEinm
       const r = await axios.post(`/api/admin/users/${u.id}/neues-passwort`, {}, auth())
       melde(r.data.message)
       if (r.data.passwort) setEinmal({ name: u.name, passwort: r.data.passwort })
+    } catch (err) { melde('Fehler: ' + fehler(err)) } finally { setLaeuft('') }
+  }
+  const aktion = async (daten, frage, art) => {
+    if (frage && !window.confirm(frage)) return
+    setLaeuft(art)
+    try {
+      await axios.patch(`/api/admin/users/${u.id}`, daten, auth())
+      melde(`✓ Gespeichert (${u.name})`)
+      onGespeichert()
     } catch (err) { melde('Fehler: ' + fehler(err)) } finally { setLaeuft('') }
   }
   const loeschen = async () => {
@@ -82,9 +143,13 @@ function BearbeitenFormular({ u, ich, onGespeichert, onAbbrechen, melde, setEinm
         <button type="button" className="btn-secondary" onClick={onAbbrechen}>Schließen</button>
         {!selbst && <>
           <button type="button" className="btn-secondary" onClick={neuesPasswort} disabled={!!laeuft}>{laeuft === 'passwort' ? '⏳ …' : '🔑 Neues Passwort senden'}</button>
+          {u.gesperrt_at || u.pausiert ? <button type="button" className="btn-secondary" disabled={!!laeuft} onClick={() => aktion({ entsperren: true }, `${u.name} wieder freigeben? Am besten vorher mit der Person sprechen.`, 'entsperren')}>🔓 Sperre aufheben</button> : null}
+          {u.two_fa_enabled ? <button type="button" className="btn-secondary" disabled={!!laeuft} onClick={() => aktion({ zwei_fa_zuruecksetzen: true }, `Zwei-Faktor-Anmeldung von ${u.name} zurücksetzen (z. B. Telefon verloren)? Danach meldet sich die Person nur mit Passwort an und richtet 2FA neu ein.`, '2fa')}>📱 2FA zurücksetzen</button> : null}
+          {!u.email_bestaetigt ? <button type="button" className="btn-secondary" disabled={!!laeuft} onClick={() => aktion({ email_bestaetigen: true }, null, 'mail')}>✉️ E-Mail als bestätigt markieren</button> : null}
           <button type="button" className="btn-danger ml-auto" onClick={loeschen} disabled={!!laeuft}>🗑️ Löschen</button>
         </>}
       </div>
+      {!selbst && u.role === 'user' && <Zugangslinks u={u} melde={melde} onGeaendert={() => {}} />}
     </form>
   )
 }
@@ -136,7 +201,7 @@ export default function Benutzerverwaltung({ ich, melde }) {
               <option value="admin">Administrator</option>
             </select>
           </div>
-          <p className="text-xs text-gray-600">DocShade vergibt ein zufälliges Startpasswort und schickt es per E-Mail. Klappt der Versand nicht, wird es dir einmalig angezeigt.</p>
+          <p className="text-xs text-gray-600">DocShade vergibt ein zufälliges Startpasswort und schickt es per E-Mail. Klappt der Versand nicht, wird es dir einmalig angezeigt. Bei der ersten Anmeldung legt die Person ein eigenes Passwort fest.</p>
           <div className="flex gap-2">
             <button type="submit" className="btn-primary" disabled={legtAn}>{legtAn ? '⏳ Wird angelegt …' : 'Anlegen & Zugangsdaten senden'}</button>
             <button type="button" className="btn-secondary" onClick={() => setNeu(null)}>Abbrechen</button>
@@ -155,7 +220,12 @@ export default function Benutzerverwaltung({ ich, melde }) {
                   <p className="font-medium text-gray-900 break-all">{u.name}{u.id === ich.id && <span className="text-xs text-gray-500"> (du)</span>}</p>
                   <p className="text-sm text-gray-600 break-all">{u.email}</p>
                 </div>
-                <span className={`text-xs px-2 py-1 rounded ${u.approved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>{u.approved ? 'Freigegeben' : 'Gesperrt / wartet'}</span>
+                <span className={`text-xs px-2 py-1 rounded ${u.approved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>{u.approved ? 'Freigegeben' : 'Wartet auf Freigabe'}</span>
+                {u.gesperrt_at && <span className="text-xs px-2 py-1 rounded bg-red-100 text-red-800" title="über „Das war ich nicht“ gesperrt">🔒 Vorläufig gesperrt</span>}
+                {!u.gesperrt_at && !!u.pausiert && <span className="text-xs px-2 py-1 rounded bg-orange-100 text-orange-800">⏸️ Pause nach Fehlversuchen</span>}
+                {!u.email_bestaetigt && <span className="text-xs px-2 py-1 rounded bg-yellow-100 text-yellow-800">✉️ E-Mail unbestätigt</span>}
+                {!!u.must_change_password && <span className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700">Passwortwechsel offen</span>}
+                {u.zugangslinks > 0 && <span className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700">🔗 {u.zugangslinks}</span>}
                 <span className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700">{u.role === 'admin' ? 'Administrator' : 'Benutzer'}</span>
                 <span className="text-xs text-gray-600">2FA {u.two_fa_enabled ? '✅' : '–'}</span>
                 {!u.approved && (

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import axios from 'axios'
+import PasswortFeld from '../components/PasswortFeld'
 
 export default function Register() {
   const [formData, setFormData] = useState({ name: '', email: '', password: '', confirmPassword: '' })
@@ -10,8 +11,11 @@ export default function Register() {
   const [agreedToTerms, setAgreedToTerms] = useState(false)
   const navigate = useNavigate()
   const [modus, setModus] = useState(null)
+  const [grund, setGrund] = useState('')
+  const [formular, setFormular] = useState('')
+  const [website, setWebsite] = useState('') // verstecktes Feld: Menschen lassen es leer
   useEffect(() => {
-    axios.get('/api/auth/registrierung').then((r) => setModus(r.data.modus)).catch(() => setModus('freigabe'))
+    axios.get('/api/auth/registrierung').then((r) => { setModus(r.data.modus); setGrund(r.data.grund || ''); setFormular(r.data.formular || '') }).catch(() => setModus('aus'))
   }, [])
 
   const handleChange = (e) => {
@@ -45,10 +49,11 @@ export default function Register() {
       const r = await axios.post('/api/auth/register', {
         name: formData.name,
         email: formData.email,
-        password: formData.password
+        password: formData.password,
+        formular,
+        website
       })
       setSuccess(r.data.message)
-      if (r.data.freigegeben) setTimeout(() => navigate('/login'), 2500)
     } catch (err) {
       setError(err.response?.data?.error || 'Registrierung fehlgeschlagen')
     } finally {
@@ -73,14 +78,16 @@ export default function Register() {
           {modus === 'aus' && (
             <div className="space-y-4">
               <p className="px-4 py-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-900">
-                🔒 Die Registrierung ist abgeschaltet. Ein Administrator kann Ihnen einen Zugang anlegen.
+                🔒 {grund === 'kein_smtp'
+                  ? 'Die Registrierung braucht einen E-Mail-Versand für den Bestätigungslink; der ist auf diesem Server nicht eingerichtet. Ein Administrator kann Ihnen einen Zugang anlegen.'
+                  : 'Die Registrierung ist abgeschaltet. Ein Administrator kann Ihnen einen Zugang anlegen.'}
               </p>
               <Link to="/login" className="btn-primary block text-center">Zur Anmeldung</Link>
             </div>
           )}
           {modus === 'freigabe' && !success && (
             <p className="text-sm px-4 py-3 rounded-lg border bg-blue-50 border-blue-200 text-blue-900 mb-4">
-              ✋ Nach der Registrierung muss ein Administrator Ihr Konto freigeben.
+              ✋ Nach der Registrierung bestätigen Sie Ihre E-Mail-Adresse; danach muss ein Administrator Ihr Konto freigeben.
             </p>
           )}
           {modus && modus !== 'aus' && (<>
@@ -128,13 +135,12 @@ export default function Register() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Passwort</label>
-              <input
-                type="password"
+              <PasswortFeld
                 name="password"
+                autoComplete="new-password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="••••••••"
-                className="input-field"
+                placeholder="mindestens 10 Zeichen"
                 required
                 disabled={loading}
               />
@@ -142,16 +148,20 @@ export default function Register() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Passwort wiederholen</label>
-              <input
-                type="password"
+              <PasswortFeld
                 name="confirmPassword"
+                autoComplete="new-password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="input-field"
                 required
                 disabled={loading}
               />
+            </div>
+
+            {/* Für Bots: verstecktes Feld, das Menschen nicht sehen und nicht ausfüllen */}
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label>Webseite<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
             </div>
 
             <div className="flex items-start gap-3 bg-gray-50 p-3 rounded-lg">

@@ -140,7 +140,7 @@ sudo ./install-script/install.sh
 ### Konfiguration
 - [x] docker-compose.yml - Docker-Setup
 - [x] .gitignore - Git-Ignorefile
-- [x] backend/.env.example - Umgebungs-Template
+- [x] .env.example - Umgebungs-Template
 - [x] frontend/.env.example - Frontend-Template
 - [x] install-script/install.sh - Installationsscript
 

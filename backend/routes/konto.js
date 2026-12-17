@@ -6,6 +6,8 @@ const rateLimit = require('express-rate-limit')
 const pool = require('../utils/db')
 const { verifyToken } = require('../middleware/auth')
 const { AUFBEWAHRUNG_TAGE } = require('../utils/auftraege')
+const { meldeAn } = require('../utils/sicherheit')
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 const router = express.Router()
 const DESIGNS = ['', 'light', 'dark', 'blueGray']
@@ -57,12 +59,46 @@ router.put('/passwort', verifyToken, passwortLimit, async (req, res) => {
   try {
     const [[u]] = await pool.query('SELECT password FROM users WHERE id = ? AND deleted_at IS NULL', [req.userId])
     if (!u || !(await bcrypt.compare(String(alt), u.password))) return res.status(400).json({ error: 'Das aktuelle Passwort stimmt nicht' })
-    await pool.query('UPDATE users SET password = ? WHERE id = ?', [await bcrypt.hash(String(neu), 10), req.userId])
+    await pool.query('UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?', [await bcrypt.hash(String(neu), 10), req.userId])
     audit(req, 'passwort_geaendert', 'Passwort über die Einstellungen geändert')
     res.json({ message: 'Passwort geändert' })
   } catch (err) {
     console.error('[konto]', err.message)
     res.status(500).json({ error: 'Passwort konnte nicht geändert werden' })
+  }
+})
+
+/**
+ * Pflichtwechsel (Erstzugang admin/admin oder vom Admin vergebenes Passwort): eigenes Passwort festlegen,
+ * beim Erstzugang zusätzlich eine echte E-Mail-Adresse. Danach gilt nur noch die neue Anmeldung.
+ */
+router.post('/erstwechsel', verifyToken, passwortLimit, async (req, res) => {
+  const neu = String((req.body && req.body.neu) || '')
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase()
+  try {
+    const [[u]] = await pool.query('SELECT id, email, role, password, must_change_password FROM users WHERE id = ? AND deleted_at IS NULL', [req.userId])
+    if (!u || !u.must_change_password) return res.status(400).json({ error: 'Kein Passwortwechsel offen' })
+    if (neu.length < 10) return res.status(400).json({ error: 'Das neue Passwort muss mindestens 10 Zeichen haben' })
+    if (await bcrypt.compare(neu, u.password)) return res.status(400).json({ error: 'Bitte ein anderes Passwort als das bisherige wählen' })
+    let neueEmail = u.email
+    const brauchtEmail = !EMAIL_OK.test(u.email)
+    if (brauchtEmail || email) {
+      if (!EMAIL_OK.test(email) || email.length > 255) return res.status(400).json({ error: 'Bitte eine gültige E-Mail-Adresse eingeben (für „Passwort vergessen“ und Hinweise).' })
+      const [[d]] = await pool.query('SELECT id FROM users WHERE email = ? AND id <> ?', [email, u.id])
+      if (d) return res.status(409).json({ error: 'Diese E-Mail-Adresse benutzt schon ein anderes Konto.' })
+      neueEmail = email
+    }
+    await pool.query('UPDATE users SET password = ?, email = ?, must_change_password = 0, passwort_geaendert_at = NOW() WHERE id = ?',
+      [await bcrypt.hash(neu, 10), neueEmail, u.id])
+    require('../utils/erstzugang').vergissErststart()
+    audit(req, 'passwort_geaendert', brauchtEmail ? 'Erstzugang abgeschlossen' : 'Pflichtwechsel')
+    // passwort_geaendert_at macht die bisherige Sitzung ungültig: neue Sitzung (eine Sekunde später, damit iat danach liegt)
+    await new Promise((r) => setTimeout(r, 1100))
+    await meldeAn(req, res, { id: u.id, role: u.role }, { merken: false })
+    res.json({ message: 'Gespeichert. Ihr Zugang ist eingerichtet.', email: neueEmail })
+  } catch (err) {
+    console.error('[konto] erstwechsel', err.message)
+    res.status(500).json({ error: 'Passwort konnte nicht gespeichert werden' })
   }
 })
 

@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Login from './pages/Login'
 import Register from './pages/Register'
 import PasswortNeu from './pages/PasswortNeu'
+import Pflichtwechsel from './pages/Pflichtwechsel'
+import { EmailBestaetigen, KontoSperren, Zugang } from './pages/Kontolinks'
 import Dashboard from './pages/Dashboard'
 import Settings from './pages/Settings'
 import Admin from './pages/Admin'
@@ -12,7 +14,7 @@ import axios from 'axios'
 import { ladeDesign, wendeDesignAn, gespeichertesDesign, setzeEigenenModus } from './design'
 
 // Abgelaufene oder ungültige Sitzung: bei 401 einer geschützten Anfrage abmelden
-const ANMELDE_PFADE = ['/api/auth/login', '/api/auth/register', '/api/auth/2fa/verify-otp']
+const ANMELDE_PFADE = ['/api/auth/login', '/api/auth/register', '/api/auth/2fa/', '/api/auth/entsperren', '/api/auth/zugang', '/api/auth/vertrauen', '/api/auth/me']
 const istSitzungsFehler = (url, status) =>
   status === 401 && typeof url === 'string' && url.includes('/api/') && !ANMELDE_PFADE.some(p => url.includes(p))
 
@@ -20,6 +22,7 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [user, setUser] = useState(null)
   const [theme, setTheme] = useState(() => gespeichertesDesign().modus)
+  const [pruefe, setPruefe] = useState(true)
 
   useEffect(() => {
     const sitzungAbgelaufen = () => {
@@ -32,6 +35,8 @@ export default function App() {
     }
     const interceptor = axios.interceptors.response.use(r => r, err => {
       if (istSitzungsFehler(err.config?.url, err.response?.status)) sitzungAbgelaufen()
+      // Offener Pflichtschritt (Passwortwechsel, 2FA): Stand neu holen, die Oberfläche führt dann dorthin
+      if (err.response?.status === 403 && ['passwortwechsel', 'zwei_fa_pflicht'].includes(err.response?.data?.code)) holeMich()
       return Promise.reject(err)
     })
     const originalFetch = window.fetch
@@ -42,35 +47,54 @@ export default function App() {
       return antwort
     }
 
-    const token = localStorage.getItem('token')
-    if (token) {
-      setIsAuthenticated(true)
-      const userData = JSON.parse(localStorage.getItem('user') || '{}')
-      setUser(userData)
-      // Token beim Start prüfen (abgelaufen, Konto gelöscht …)
-      axios.get('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
-      ladeEigenesDesign(token)
-    }
+    // Anmeldung steckt im HttpOnly-Cookie: beim Start beim Server nachfragen.
+    // Ohne Anmeldung: vielleicht ein vertrauenswürdiges Netz (vom Admin eingerichtet).
+    holeMich()
+      .then((ok) => ok || axios.post('/api/auth/vertrauen').then((r) => { if (r.status === 200 && r.data?.user) handleLogin(r.data.user) }).catch(() => {}))
+      .finally(() => setPruefe(false))
 
     ladeDesign().then((d) => setTheme(d.aktiv))
     return () => { axios.interceptors.response.eject(interceptor); window.fetch = originalFetch }
   }, [])
 
+  /** Fragt den Server, wer angemeldet ist (Cookie oder älteres Token). */
+  const holeMich = async () => {
+    const alt = localStorage.getItem('token')
+    const kopf = alt && alt.split('.').length === 3 ? { headers: { Authorization: `Bearer ${alt}` } } : {}
+    try {
+      const r = await axios.get('/api/auth/me', kopf)
+      localStorage.setItem('user', JSON.stringify(r.data))
+      if (!alt) localStorage.setItem('token', 'cookie')
+      setUser(r.data)
+      setIsAuthenticated(true)
+      ladeEigenesDesign()
+      return true
+    } catch {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      setIsAuthenticated(false)
+      setUser(null)
+      return false
+    }
+  }
+
   // Eigenes Design des Benutzers (in seinen Einstellungen gewählt) holen
-  const ladeEigenesDesign = (token) =>
-    axios.get('/api/konto', { headers: { Authorization: `Bearer ${token}` } })
+  const ladeEigenesDesign = () =>
+    axios.get('/api/konto', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
       .then((r) => setTheme(setzeEigenenModus(r.data.design_modus).aktiv))
       .catch(() => {})
 
-  const handleLogin = (token, userData) => {
-    ladeEigenesDesign(token)
-    localStorage.setItem('token', token)
+  // Das eigentliche Token liegt im HttpOnly-Cookie; im Browser-Speicher steht nur ein Merker.
+  const handleLogin = (userData) => {
+    localStorage.setItem('token', 'cookie')
+    ladeEigenesDesign()
     localStorage.setItem('user', JSON.stringify(userData))
     setIsAuthenticated(true)
     setUser(userData)
   }
 
   const handleLogout = () => {
+    axios.post('/api/auth/logout').catch(() => {})
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setIsAuthenticated(false)
@@ -85,6 +109,22 @@ export default function App() {
     setTheme(d.aktiv)
   }
 
+  const aktualisiereUser = (u) => { setUser(u); localStorage.setItem('user', JSON.stringify(u)) }
+
+  if (pruefe) return <div className={theme}><div className="min-h-screen" /></div>
+
+  // Offene Pflichtschritte: zuerst eigenes Passwort, dann (falls vorgeschrieben) Zwei-Faktor-Anmeldung
+  if (isAuthenticated && user?.must_change_password) {
+    return (
+      <Router>
+        <div className={theme}>
+          <Pflichtwechsel user={user} onFertig={() => holeMich()} onLogout={handleLogout} />
+        </div>
+      </Router>
+    )
+  }
+  const zweiFaOffen = isAuthenticated && user?.zwei_fa_einrichten
+
   return (
     <Router>
       <div className={theme}>
@@ -92,20 +132,23 @@ export default function App() {
           <Route path="/login" element={!isAuthenticated ? <Login onLogin={handleLogin} /> : <Navigate to="/dashboard" />} />
           <Route path="/passwort-zuruecksetzen" element={<PasswortNeu />} />
           <Route path="/register" element={!isAuthenticated ? <Register /> : <Navigate to="/dashboard" />} />
+          <Route path="/email-bestaetigen" element={<EmailBestaetigen />} />
+          <Route path="/konto-sperren" element={<KontoSperren />} />
+          <Route path="/zugang" element={<Zugang onLogin={handleLogin} />} />
 
           <Route
             path="/dashboard"
-            element={isAuthenticated ? <Dashboard user={user} onLogout={handleLogout} theme={theme} /> : <Navigate to="/login" />}
+            element={zweiFaOffen ? <Navigate to="/settings" /> : isAuthenticated ? <Dashboard user={user} onLogout={handleLogout} theme={theme} /> : <Navigate to="/login" />}
           />
 
           <Route
             path="/settings"
-            element={isAuthenticated ? <Settings user={user} onLogout={handleLogout} onDesign={waehleEigenesDesign} onUserChange={(u) => { setUser(u); localStorage.setItem('user', JSON.stringify(u)) }} /> : <Navigate to="/login" />}
+            element={isAuthenticated ? <Settings user={user} onLogout={handleLogout} onDesign={waehleEigenesDesign} onUserChange={aktualisiereUser} onZweiFaGeaendert={() => holeMich()} /> : <Navigate to="/login" />}
           />
 
           <Route
             path="/admin"
-            element={isAuthenticated && user?.role === 'admin' ? <Admin user={user} onLogout={handleLogout} theme={theme} onThemeChange={toggleTheme} /> : <Navigate to="/dashboard" />}
+            element={zweiFaOffen ? <Navigate to="/settings" /> : isAuthenticated && user?.role === 'admin' ? <Admin user={user} onLogout={handleLogout} theme={theme} onThemeChange={toggleTheme} /> : <Navigate to="/dashboard" />}
           />
 
           <Route path="/impressum" element={<Legal page="impressum" />} />

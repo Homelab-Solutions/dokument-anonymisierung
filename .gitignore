@@ -43,7 +43,6 @@ temp/
 
 # Docker
 .docker/
-.dockerignore
 
 # Uploads & File Storage
 uploads/
@@ -71,6 +70,9 @@ credentials*
 *.log
 node_modules/
 data/
+.git
 
 # Build-Ergebnis
 frontend/dist/
+
+privat/

@@ -21,6 +21,8 @@
   <Config Name="DB_PASSWORD" Target="DB_PASSWORD" Default="" Mode="" Description="Datenbank-Passwort" Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="OLLAMA_URL" Target="OLLAMA_URL" Default="" Mode="" Description="Adresse von Ollama, z. B. http://SERVER:11434 (auch später in der Administration)" Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="FRONTEND_URL" Target="FRONTEND_URL" Default="" Mode="" Description="Adresse der Weboberfläche, z. B. http://SERVER:3004" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="ADMIN_USER" Target="ADMIN_USER" Default="" Mode="" Description="Erstzugang (nur wenn noch kein Benutzer existiert): leer = admin" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="ADMIN_PASSWORD" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Erstzugang: leer = admin; beim ersten Anmelden ist ein eigenes Passwort Pflicht" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="JWT_SECRET" Target="JWT_SECRET" Default="" Mode="" Description="leer = wird erzeugt und im Datenordner gespeichert" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer-ID der App und der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppen-ID der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>

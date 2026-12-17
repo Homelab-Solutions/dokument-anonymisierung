@@ -18,6 +18,7 @@ const { initDatabase } = require('./utils/dbInit');
 const authRoutes = require('./routes/auth');
 const auftragRoutes = require('./routes/auftraege');
 const { raeumeAufNachStart, loescheAlteAuftraege } = require('./utils/auftraege');
+const { legeErstzugangAn, bereinigeDefekte2fa, entferneUnbestaetigte } = require('./utils/erstzugang');
 const kontoRoutes = require('./routes/konto');
 const settingsRoutes = require('./routes/settings');
 const adminRoutes = require('./routes/admin');
@@ -42,10 +43,13 @@ app.use(cors({
   credentials: true
 }));
 
+// Grobe Obergrenze gegen Überlastung. Anmeldung, Codes, Registrierung und Links haben eigene, enge Grenzen (routes/auth.js).
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
-  message: 'Zu viele Anfragen von dieser IP',
+  max: 1500,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Zu viele Anfragen von dieser Adresse. Bitte kurz warten.' },
   // Statische Dateien und das Abfragen des Auftragsstatus nicht mitzählen (sonst sperrt die Statusanzeige sich selbst)
   skip: (req) => !req.path.startsWith('/api/') || (req.method === 'GET' && req.path.startsWith('/api/auftraege'))
 });
@@ -100,8 +104,13 @@ const PORT = process.env.PORT || 3004;
 (async () => {
   const dbReady = await initDatabase();
   if (dbReady) {
+    await legeErstzugangAn().catch((err) => console.error('Erstzugang nicht angelegt:', err.message));
+    await bereinigeDefekte2fa().catch((err) => console.error('2FA-Prüfung fehlgeschlagen:', err.message));
     await raeumeAufNachStart().catch((err) => console.error('Aufräumen der Aufträge fehlgeschlagen:', err.message));
-    const aufbewahrung = () => loescheAlteAuftraege().catch((err) => console.error('[aufbewahrung]', err.message));
+    const aufbewahrung = () => Promise.all([
+      loescheAlteAuftraege().catch((err) => console.error('[aufbewahrung]', err.message)),
+      entferneUnbestaetigte().catch((err) => console.error('[registrierung]', err.message))
+    ]);
     await aufbewahrung();
     setInterval(aufbewahrung, 6 * 60 * 60 * 1000).unref();
     app.listen(PORT, '0.0.0.0', () => {

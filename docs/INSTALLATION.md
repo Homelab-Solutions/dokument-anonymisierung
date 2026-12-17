@@ -8,7 +8,7 @@
 
 ## Schritte
 1. Projekt in ein Verzeichnis legen.
-2. `.env` im Projektwurzelverzeichnis anlegen (Vorlage: `backend/.env.example`):
+2. `.env` im Projektwurzelverzeichnis anlegen (Vorlage: `.env.example`):
    `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET` (Pflicht, mindestens 32 Zeichen Zufallswert, z. B. `openssl rand -base64 32` – ohne startet DocShade nicht), `FRONTEND_URL`; optional `OLLAMA_URL`.
    Hinweis: Aus `JWT_SECRET` wird auch der Schlüssel der Ersetzungslisten abgeleitet – wird er geändert, sind gespeicherte Ersetzungslisten nicht mehr lesbar (Anmeldungen ebenfalls ungültig).
 3. Starten:

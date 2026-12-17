@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
 import Header from '../components/Header'
+import PasswortFeld from '../components/PasswortFeld'
 import { eigenerModus } from '../design'
 
 const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
@@ -25,13 +26,18 @@ const DESIGNS = [
   ['blueGray', '🔵 Blaugrau', '']
 ]
 
-export default function Settings({ user, onLogout, onDesign, onUserChange }) {
+export default function Settings({ user, onLogout, onDesign, onUserChange, onZweiFaGeaendert }) {
   const [message, setMessage] = useState('')
   const [twoFAEnabled, setTwoFAEnabled] = useState(false)
   const [twoFAMethod, setTwoFAMethod] = useState('')
   const [setupMode, setSetupMode] = useState(null)
   const [qrCode, setQrCode] = useState('')
+  const [geheimText, setGeheimText] = useState('')
+  const [setupToken, setSetupToken] = useState('')
+  const [code2fa, setCode2fa] = useState('')
   const [backupCodes, setBackupCodes] = useState([])
+  const [abschaltPw, setAbschaltPw] = useState('')
+  const [abschalten, setAbschalten] = useState(false)
   const [konto, setKonto] = useState(null)
   const [name, setName] = useState('')
   const [design, setDesign] = useState(eigenerModus())
@@ -50,7 +56,7 @@ export default function Settings({ user, onLogout, onDesign, onUserChange }) {
   const loadSettings = async () => {
     try {
       const [userRes, kontoRes] = await Promise.all([axios.get('/api/auth/me', auth()), axios.get('/api/konto', auth())])
-      setTwoFAEnabled(userRes.data.two_fa_enabled)
+      setTwoFAEnabled(!!userRes.data.two_fa_enabled)
       setTwoFAMethod(userRes.data.two_fa_method)
       setKonto(kontoRes.data)
       setName(kontoRes.data.profil.name || '')
@@ -105,46 +111,44 @@ export default function Settings({ user, onLogout, onDesign, onUserChange }) {
   }
 
   const handle2FASetup = async (method) => {
+    setMessage('')
     try {
-      const token = localStorage.getItem('token')
-      const response = await axios.post('/api/auth/2fa/setup', { method }, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-
+      const r = await axios.post('/api/auth/2fa/setup', { method }, auth())
       if (method === 'app') {
-        setQrCode(response.data.qrCode)
-        setBackupCodes(response.data.backupCodes)
+        setQrCode(r.data.qrCode)
+        setGeheimText(r.data.secret)
+        setSetupToken(r.data.setupToken)
+      } else {
+        setMessage(r.data.message)
       }
+      setCode2fa('')
       setSetupMode(method)
     } catch (err) {
       setMessage('Fehler: ' + (err.response?.data?.error || err.message))
     }
   }
 
-  const handleEnable2FA = async (method, secret) => {
+  const handleEnable2FA = async (e) => {
+    e.preventDefault()
     try {
-      const token = localStorage.getItem('token')
-      await axios.post('/api/auth/2fa/enable', { method, secret, backupCodes }, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      setMessage(`2FA (${method}) erfolgreich aktiviert ✓`)
+      const r = await axios.post('/api/auth/2fa/enable', { method: setupMode, code: code2fa.trim(), setupToken }, auth())
+      setMessage(`✓ ${r.data.message}`)
+      setBackupCodes(r.data.backupCodes || [])
       setSetupMode(null)
-      setQrCode('')
-      setBackupCodes([])
+      setQrCode(''); setGeheimText(''); setSetupToken(''); setCode2fa('')
       loadSettings()
+      onZweiFaGeaendert && onZweiFaGeaendert()
     } catch (err) {
       setMessage('Fehler: ' + (err.response?.data?.error || err.message))
     }
   }
 
-  const handleDisable2FA = async () => {
-    if (!window.confirm('2FA wirklich deaktivieren?')) return
+  const handleDisable2FA = async (e) => {
+    e.preventDefault()
     try {
-      const token = localStorage.getItem('token')
-      await axios.post('/api/auth/2fa/disable', {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      setMessage('2FA deaktiviert ✓')
+      await axios.post('/api/auth/2fa/disable', { passwort: abschaltPw }, auth())
+      setMessage('✓ Zwei-Faktor-Anmeldung abgeschaltet')
+      setAbschalten(false); setAbschaltPw(''); setBackupCodes([])
       loadSettings()
     } catch (err) {
       setMessage('Fehler: ' + (err.response?.data?.error || err.message))
@@ -239,16 +243,16 @@ export default function Settings({ user, onLogout, onDesign, onUserChange }) {
           <form onSubmit={passwortAendern} className="space-y-3">
             <div>
               <label htmlFor="pw-alt" className="block text-sm font-medium text-gray-700 mb-1">Aktuelles Passwort</label>
-              <input id="pw-alt" type="password" autoComplete="current-password" className="input-field" value={pw.alt} onChange={(e) => setPw({ ...pw, alt: e.target.value })} required />
+              <PasswortFeld id="pw-alt" autoComplete="current-password" value={pw.alt} onChange={(e) => setPw({ ...pw, alt: e.target.value })} required />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="pw-neu" className="block text-sm font-medium text-gray-700 mb-1">Neues Passwort (mind. 10 Zeichen)</label>
-                <input id="pw-neu" type="password" autoComplete="new-password" className="input-field" value={pw.neu} onChange={(e) => setPw({ ...pw, neu: e.target.value })} required />
+                <PasswortFeld id="pw-neu" autoComplete="new-password" value={pw.neu} onChange={(e) => setPw({ ...pw, neu: e.target.value })} required />
               </div>
               <div>
                 <label htmlFor="pw-neu2" className="block text-sm font-medium text-gray-700 mb-1">Neues Passwort wiederholen</label>
-                <input id="pw-neu2" type="password" autoComplete="new-password" className="input-field" value={pw.neu2} onChange={(e) => setPw({ ...pw, neu2: e.target.value })} required />
+                <PasswortFeld id="pw-neu2" autoComplete="new-password" value={pw.neu2} onChange={(e) => setPw({ ...pw, neu2: e.target.value })} required />
               </div>
             </div>
             <button type="submit" className="btn-primary">Passwort ändern</button>
@@ -260,80 +264,83 @@ export default function Settings({ user, onLogout, onDesign, onUserChange }) {
           <p role="status" className={`lg:col-span-2 p-3 rounded-lg ${message.includes('Fehler') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>{message}</p>
         )}
         <div className="card" id="zwei-faktor">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">🔐 Zwei-Faktor-Authentifizierung</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">🔐 Zwei-Faktor-Anmeldung</h2>
+          {user?.zwei_fa_einrichten && (
+            <p role="alert" className="mb-4 px-4 py-3 rounded-lg border-2 border-amber-400 bg-amber-50 text-amber-900 text-sm">
+              Die Administration hat die Zwei-Faktor-Anmeldung für Ihr Konto zur Pflicht gemacht. Bitte jetzt einrichten – danach geht es weiter.
+            </p>
+          )}
 
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
               <div>
                 <p className="font-medium text-gray-900">Status:</p>
                 <p className="text-sm text-gray-600">
-                  {twoFAEnabled ? `✅ Aktiv (${twoFAMethod})` : '❌ Inaktiv'}
+                  {twoFAEnabled ? `✅ Aktiv (${twoFAMethod === 'app' ? 'Authenticator-App' : 'Code per E-Mail'})` : '❌ Nicht eingerichtet'}
                 </p>
               </div>
-              {twoFAEnabled && (
-                <button
-                  onClick={handleDisable2FA}
-                  className="btn-secondary"
-                >
-                  Deaktivieren
-                </button>
+              {twoFAEnabled && !abschalten && (
+                <button type="button" onClick={() => setAbschalten(true)} className="btn-secondary">Abschalten …</button>
               )}
             </div>
 
+            {abschalten && (
+              <form onSubmit={handleDisable2FA} className="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-3">
+                <label htmlFor="tfa-aus" className="block text-sm font-medium text-gray-700">Zur Sicherheit Ihr Passwort</label>
+                <PasswortFeld id="tfa-aus" autoComplete="current-password" value={abschaltPw} onChange={(e) => setAbschaltPw(e.target.value)} required />
+                <div className="flex gap-2">
+                  <button type="submit" className="btn-danger">Zwei-Faktor-Anmeldung abschalten</button>
+                  <button type="button" className="btn-secondary" onClick={() => { setAbschalten(false); setAbschaltPw('') }}>Abbrechen</button>
+                </div>
+              </form>
+            )}
+
+            {backupCodes.length > 0 && (
+              <div role="alert" className="p-4 rounded-lg border-2 border-amber-400 bg-amber-50 text-amber-900 space-y-2">
+                <p className="font-semibold">Wiederherstellungscodes – werden nur jetzt angezeigt</p>
+                <p className="text-sm">Jeder Code funktioniert einmal, falls das Telefon fehlt. Bitte ausdrucken oder im Passwortmanager ablegen.</p>
+                <div className="grid grid-cols-2 gap-1 bg-white p-3 rounded font-mono text-sm select-all">
+                  {backupCodes.map((c) => <span key={c}>{c}</span>)}
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" className="btn-secondary text-sm" onClick={() => navigator.clipboard?.writeText(backupCodes.join('\n'))}>📋 Kopieren</button>
+                  <button type="button" className="btn-secondary text-sm" onClick={() => setBackupCodes([])}>Gesichert, ausblenden</button>
+                </div>
+              </div>
+            )}
+
             {!twoFAEnabled && !setupMode && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <button
-                  onClick={() => handle2FASetup('email')}
-                  className="p-4 border border-gray-300 rounded-lg hover:bg-blue-50 transition"
-                >
-                  <p className="font-medium text-gray-900">📧 Email OTP</p>
-                  <p className="text-sm text-gray-600 mt-1">Code per E-Mail erhalten</p>
+                <button type="button" onClick={() => handle2FASetup('app')} className="p-4 border border-gray-300 rounded-lg hover:bg-blue-50 transition text-left">
+                  <p className="font-medium text-gray-900">📱 Authenticator-App (empfohlen)</p>
+                  <p className="text-sm text-gray-600 mt-1">z. B. Aegis, 2FAS, Google oder Microsoft Authenticator</p>
                 </button>
-                <button
-                  onClick={() => handle2FASetup('app')}
-                  className="p-4 border border-gray-300 rounded-lg hover:bg-blue-50 transition"
-                >
-                  <p className="font-medium text-gray-900">📱 Authenticator App</p>
-                  <p className="text-sm text-gray-600 mt-1">Mit Google Authenticator</p>
+                <button type="button" onClick={() => handle2FASetup('email')} className="p-4 border border-gray-300 rounded-lg hover:bg-blue-50 transition text-left">
+                  <p className="font-medium text-gray-900">📧 Code per E-Mail</p>
+                  <p className="text-sm text-gray-600 mt-1">Bei jeder Anmeldung kommt ein Code per E-Mail</p>
                 </button>
               </div>
             )}
 
-            {setupMode === 'email' && (
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-gray-700 mb-4">
-                  2FA per Email wird aktiviert. Sie erhalten Codes per E-Mail zur Anmeldung.
-                </p>
-                <button
-                  onClick={() => handleEnable2FA('email', null)}
-                  className="btn-primary w-full"
-                >
-                  Aktivieren
-                </button>
-              </div>
-            )}
-
-            {setupMode === 'app' && qrCode && (
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-gray-700 mb-4">
-                  1. Scannen Sie diesen QR-Code mit Ihrer Authenticator-App (z.B. Google Authenticator)
-                </p>
-                <div className="flex justify-center mb-4 bg-white p-2 rounded">
-                  <img src={qrCode} alt="QR Code" className="w-48 h-48" />
+            {setupMode && (
+              <form onSubmit={handleEnable2FA} className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
+                {setupMode === 'app' ? (
+                  <>
+                    <p className="text-sm text-gray-700">1. QR-Code mit der Authenticator-App scannen:</p>
+                    {qrCode && <div className="flex justify-center bg-white p-2 rounded"><img src={qrCode} alt="QR-Code für die Authenticator-App" className="w-48 h-48" /></div>}
+                    <p className="text-xs text-gray-600 break-all">Ohne Kamera: Schlüssel von Hand eingeben: <code className="font-mono">{geheimText}</code></p>
+                    <label htmlFor="tfa-code" className="block text-sm text-gray-700">2. Den angezeigten 6-stelligen Code eingeben:</label>
+                  </>
+                ) : (
+                  <label htmlFor="tfa-code" className="block text-sm text-gray-700">Code aus der E-Mail eingeben (gültig 5 Minuten):</label>
+                )}
+                <input id="tfa-code" type="text" inputMode="numeric" autoComplete="one-time-code" className="input-field text-center text-2xl tracking-widest"
+                  value={code2fa} onChange={(e) => setCode2fa(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" required />
+                <div className="flex gap-2">
+                  <button type="submit" className="btn-primary flex-1">Prüfen und aktivieren</button>
+                  <button type="button" className="btn-secondary" onClick={() => { setSetupMode(null); setQrCode(''); setGeheimText(''); setSetupToken(''); setMessage('') }}>Abbrechen</button>
                 </div>
-                <p className="text-sm text-gray-700 mb-2 font-medium">2. Speichern Sie diese Backup-Codes sicher:</p>
-                <div className="bg-white p-2 rounded mb-4 font-mono text-xs space-y-1">
-                  {backupCodes.map(code => (
-                    <div key={code} className="text-gray-600">{code}</div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => handleEnable2FA('app', backupCodes[0])}
-                  className="btn-primary w-full"
-                >
-                  Aktivieren
-                </button>
-              </div>
+              </form>
             )}
           </div>
         </div>

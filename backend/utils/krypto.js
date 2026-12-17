@@ -19,7 +19,7 @@ function verschluessle(wert) {
 function entschluessle(text) {
   const [v, iv, tag, daten] = String(text || '').split(':')
   if (v !== 'v1') throw new Error('Unbekanntes Format')
-  const d = crypto.createDecipheriv('aes-256-gcm', schluessel(), Buffer.from(iv, 'base64'))
+  const d = crypto.createDecipheriv('aes-256-gcm', schluessel(), Buffer.from(iv, 'base64'), { authTagLength: 16 })
   d.setAuthTag(Buffer.from(tag, 'base64'))
   return JSON.parse(Buffer.concat([d.update(Buffer.from(daten, 'base64')), d.final()]).toString('utf8'))
 }
