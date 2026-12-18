@@ -52,12 +52,14 @@ DocShade ruft **ausschließlich Ollama** auf (Adresse in Administration → KI (
 
 | Ansicht | Beschreibung |
 |---|---|
-| ![Ergebnis mit Rest-Risiko-Prüfung](docs/screenshots/01-ergebnis-rest-risiko.png) | Fertiger Auftrag: Die lokale Rest-Risiko-Prüfung schlägt weitere Stellen vor, über die man auf Personen oder Betriebe schließen könnte (Gesundheit, Funktion, Zahlen, Familie). |
+| ![Ergebnis mit Rest-Risiko-Prüfung](docs/screenshots/01-ergebnis-rest-risiko.png) | Fertiger Auftrag: Die lokale Rest-Risiko-Prüfung schlägt weitere Stellen vor, über die man auf Personen oder Betriebe schließen könnte (Funktion, Familie, Ereignis mit Jahreszahl, Umzugspläne). |
 | ![Neuer Auftrag](docs/screenshots/02-neuer-auftrag.png) | Neuer Auftrag: mehrere Dateien (PDF, DOCX, TXT), Titel, Kategorie, lokales Modell, Listen „immer“/„nie ersetzen“ und optionale Frage an ein Ollama-Cloud-Modell. |
 | ![Frage und Dokumente](docs/screenshots/03-frage-und-dokumente.png) | Antwort des Cloud-Modells auf den anonymisierten Text und die Dokumente mit Platzhaltern wie [PERSON_1] und [FIRMA_1]. |
 | ![Ersetzungsliste](docs/screenshots/04-ersetzungsliste.png) | Verschlüsselt gespeicherte Ersetzungsliste (Platzhalter, Art, Original) zum Prüfen und Zurückübersetzen. |
 | ![Aufträge im Design Blaugrau](docs/screenshots/05-auftraege-blaugrau.png) | Auftragsliste mit Suche im anonymisierten Text und Kategorien, im Design „Blaugrau“. |
 | ![Administration KI im Design Dunkel](docs/screenshots/06-administration-ki-dunkel.png) | Administration „KI (Ollama)“: Adresse prüfen, lokales Modell für die Anonymisierung, Cloud-Modell nur für Fragen; Design „Dunkel“. |
+| ![Anmeldung beim ersten Start](docs/screenshots/07-anmeldung-erstzugang.png) | Anmeldung beim ersten Start: Hinweis auf den Erstzugang admin/admin (danach ist ein eigenes Passwort Pflicht), Passwortfeld mit Auge-Symbol, „Passwort vergessen?“. |
+| ![Administration Sicherheit](docs/screenshots/08-administration-sicherheit.png) | Administration „Allgemein“: Registrierung (aus, mit Freigabe, offen) und Zwei-Faktor-Anmeldung (freiwillig oder Pflicht). |
 
 Die Screenshots zeigen eine eigens angelegte Demo-Instanz mit erfundenen Beispielen (Gemeinde, Firmen, Personen, Adressen und Kontodaten sind ausgedacht). Statt einer echten KI hat ein lokaler Ollama-Ersatz mit festen Antworten geantwortet; es wurde kein echtes Dokument verarbeitet.
 
@@ -70,25 +72,12 @@ Die Screenshots zeigen eine eigens angelegte Demo-Instanz mit erfundenen Beispie
 
 ## 🚀 Schnellstart
 
-### 1. Automatische Installation
 ```bash
-chmod +x install-script/install.sh
-sudo ./install-script/install.sh
+cp .env.example .env   # Werte eintragen, JWT_SECRET z. B. mit: openssl rand -base64 32
+docker compose up -d --build
 ```
 
-### 2. Oder manuell mit Docker
-```bash
-docker-compose up -d
-```
-
-### 3. Im Browser öffnen
-- **Frontend:** http://localhost:3000
-- **Backend API:** http://localhost:3004
-
-### 4. Erste Schritte
-1. Benutzer registrieren
-2. Als Admin die Ollama-Adresse unter Administration → KI (Ollama) prüfen
-3. Dokument hochladen & verarbeiten
+Danach im Browser `http://<server>:3004` öffnen, mit dem Erstzugang `admin`/`admin` anmelden und ein eigenes Passwort setzen, dann als Admin die Ollama-Adresse unter **Administration → KI (Ollama)** prüfen. Ausführlich: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## 📋 Systemanforderungen
 
@@ -121,8 +110,6 @@ docshade/
 │   └── .env
 ├── db-scripts/              # SQL-Initialisierungsskripte
 │   └── init.sql            # Datenbankschema
-├── install-script/          # Installationsscripts
-│   └── install.sh          # One-Click Installation
 ├── docs/                    # Dokumentation
 │   ├── INSTALLATION.md      # Installationsanleitung
 │   ├── SECURITY.md         # Sicherheitsdokumentation
@@ -134,7 +121,7 @@ docshade/
 ## 🔧 Technologie-Stack
 
 ### Backend
-- **Node.js 20** (Runtime)
+- **Node.js 26** (Runtime)
 - **Express.js** (Web-Framework)
 - **MySQL 2/Promise** (Datenbank-Driver)
 - **JWT** (Authentifizierung)
@@ -315,8 +302,8 @@ Beiträge sind willkommen! Bitte erstellen Sie einen Pull Request mit:
 
 ---
 
-**Version:** 1.0.3  
-**Letzte Aktualisierung:** Dezember 2026  
+**Version:** 1.1.1  
+**Letzte Aktualisierung:** 18.12.2026  
 **Status:** ✅ Production Ready
 
 ## Download

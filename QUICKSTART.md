@@ -12,7 +12,7 @@ DocShade anonymisiert Dokumente (z. B. einen Tagesordnungspunkt mit Anlagen) im 
 docker compose up -d --build
 docker compose logs -f
 ```
-Das Image (`Dockerfile`) enthält Node 20 sowie `poppler-utils` und `tesseract-ocr` (Deutsch) für PDF-Text und Texterkennung. Beim Start werden Frontend gebaut, Abhängigkeiten installiert und das Datenbankschema samt Migrationen angelegt. Danach: `http://<server>:3004`.
+Das Image (`Dockerfile`) enthält Node 26 sowie `poppler-utils` und `tesseract-ocr` (Deutsch) für PDF-Text und Texterkennung. Beim Start werden Frontend gebaut, Abhängigkeiten installiert und das Datenbankschema samt Migrationen angelegt. Danach: `http://<server>:3004`.
 
 ## Erste Schritte
 1. **Registrieren** und von einem Admin freischalten lassen (oder als Admin anmelden).

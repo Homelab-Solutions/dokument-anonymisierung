@@ -59,9 +59,12 @@ router.put('/passwort', verifyToken, passwortLimit, async (req, res) => {
   try {
     const [[u]] = await pool.query('SELECT password FROM users WHERE id = ? AND deleted_at IS NULL', [req.userId])
     if (!u || !(await bcrypt.compare(String(alt), u.password))) return res.status(400).json({ error: 'Das aktuelle Passwort stimmt nicht' })
-    await pool.query('UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?', [await bcrypt.hash(String(neu), 10), req.userId])
-    audit(req, 'passwort_geaendert', 'Passwort über die Einstellungen geändert')
-    res.json({ message: 'Passwort geändert' })
+    // passwort_geaendert_at meldet alle anderen Geräte ab; dieses Gerät bekommt danach eine neue Sitzung
+    await pool.query('UPDATE users SET password = ?, must_change_password = 0, passwort_geaendert_at = NOW() WHERE id = ?', [await bcrypt.hash(String(neu), 10), req.userId])
+    audit(req, 'passwort_geaendert', 'Passwort über die Einstellungen geändert, andere Geräte abgemeldet')
+    await new Promise((r) => setTimeout(r, 1100)) // iat der neuen Sitzung muss nach dem Zeitstempel liegen
+    await meldeAn(req, res, { id: req.userId, role: req.userRole }, { merken: req.tokenGemerkt, art: req.anmeldeArt })
+    res.json({ message: 'Passwort geändert. Andere Geräte wurden abgemeldet.' })
   } catch (err) {
     console.error('[konto]', err.message)
     res.status(500).json({ error: 'Passwort konnte nicht geändert werden' })

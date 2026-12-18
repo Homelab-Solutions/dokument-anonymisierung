@@ -1,5 +1,3 @@
 # Nicht veröffentlichen (Prüfung im AppFactory-Veröffentlichungsdialog)
 # Build-Ergebnis, wird beim Containerstart neu erzeugt
 dist/
-# Alte interne Analyse-/Verbesserungsliste (Code-Schnipsel, nicht für Nutzer gedacht)
-PROJEKT_ANALYSE_UND_VERBESSERUNGEN.md

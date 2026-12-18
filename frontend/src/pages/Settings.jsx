@@ -95,7 +95,7 @@ export default function Settings({ user, onLogout, onDesign, onUserChange, onZwe
     try {
       await axios.put('/api/konto/passwort', { alt: pw.alt, neu: pw.neu }, auth())
       setPw({ alt: '', neu: '', neu2: '' })
-      melde('passwort', '✓ Passwort geändert – ab der nächsten Anmeldung gilt das neue Passwort', 6000)
+      melde('passwort', '✓ Passwort geändert – andere Geräte wurden abgemeldet, hier bleiben Sie angemeldet', 6000)
     } catch (err) { melde('passwort', fehlerText(err)) }
   }
 

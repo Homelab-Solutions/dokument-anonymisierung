@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1] - 2026-12-18
+
+- Laufzeit auf Node.js 26 (aktuelle LTS) umgestellt; Node 20 erhält keine Sicherheitsupdates mehr.
+- Passwort ändern unter „Meine Einstellungen“ meldet alle anderen Geräte ab; das aktuelle bleibt angemeldet.
+- Erkennung verbessert: eine IBAN, die im PDF über einen Zeilenumbruch läuft, wird jetzt vollständig ersetzt (vorher blieb der Anfang stehen); Adressen ohne Straßen-Endung wie „Am Mühlenbach 7“ oder „An der Kirche 2“ werden erkannt.
+- Neue Beispielbilder (8 Ansichten, u. a. Erstanmeldung und Sicherheitseinstellungen) aus einer Demo-Instanz mit erfundenen Daten.
+- Veraltete Dokumente aus der Zeit vor dem Umbau und das alte Installationsskript entfernt; Schnellstart im README auf den Container-Weg mit Erstzugang umgestellt.
+
 ## [1.1.0] - 2026-12-17
 
 - Sicherheitsstandard: Erstzugang admin/admin mit Pflicht zum eigenen Passwort, Anmeldung im geschützten Cookie, „Angemeldet bleiben“ (1–12 Monate, vom Admin festgelegt).

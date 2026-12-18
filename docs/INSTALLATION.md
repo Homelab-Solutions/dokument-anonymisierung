@@ -20,8 +20,6 @@
 4. Prüfen: `curl http://<server>:3004/api/health`
 5. Im Browser anmelden, als Admin die Ollama-Adresse eintragen (Administration → KI (Ollama)).
 
-Das Installationsskript `install-script/install.sh` stammt aus einer früheren Fassung und ist nicht an diesen Stand angepasst; empfohlen ist der Weg oben.
-
 ## Betrieb
 - **Port:** 3004 (in `docker-compose.yml` änderbar).
 - **HTTPS:** Die App selbst spricht nur HTTP. Für Zugriff außerhalb des LAN einen Reverse-Proxy mit TLS davorschalten. Ohne HTTPS funktioniert „Kopieren“ trotzdem (Rückfall im Browser).

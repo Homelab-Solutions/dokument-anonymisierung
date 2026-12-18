@@ -48,6 +48,9 @@ const NAMENSTEIL = "[\\p{L}'’-]"
 const normiere = (wert) => String(wert).toLowerCase().replace(/\s+/g, ' ').trim()
 const maskiere = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** Wörter, nach denen „Am/Im … Zahl“ keine Adresse ist (Zeit, Gliederung, Gremien). */
+const KEINE_STRASSE = /\s(?:Jahr|Jahre|Jahren|Vorjahr|Haushaltsjahr|Monat|Quartal|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Wochenende|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Kapitel|Abschnitt|Absatz|Punkt|Paragraph|Paragraf|Artikel|Anhang|Anlage|Haushalt|Rahmen|Bereich|Rat|Ausschuss|Ortsrat|Gemeinderat|Kreistag|Durchschnitt|Schnitt|Mittel|Ergebnis|Vergleich|Gegensatz|Folgenden|Einzelnen|Übrigen|Wesentlichen|Allgemeinen|Grunde|Rahmenplan|TOP)\b/u
+
 /* ------------------------------- Prüfsummen ------------------------------- */
 
 function ibanGueltig(roh) {
@@ -103,7 +106,9 @@ const REGELN = [
   { art: 'GEHEIMNIS', re: /\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16})/g },
   { art: 'GEHEIMNIS', re: /\b(?:passwort|password|kennwort|passwd|pwd|secret|token|api[_ -]?key|apikey)\s*[:=]\s*["']?([^\s"']{4,})/gi, gruppe: 1 },
   { art: 'EMAIL', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
-  { art: 'IBAN', re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b/g, pruefe: ibanGueltig },
+  // Trenner zwischen den Blöcken: Leerzeichen oder ein Zeilenumbruch (PDF-Text bricht IBANs oft um). Nimmt der
+  // Ausdruck dabei ein Folgewort mit, wird auf den längsten Anfang mit gültiger Prüfsumme gekürzt (kuerze).
+  { art: 'IBAN', re: /\b[A-Z]{2}\d{2}(?:[ \t]?\r?\n?[ \t]?[A-Z0-9]{4}){2,7}(?:[ \t]?\r?\n?[ \t]?[A-Z0-9]{1,4})?\b/g, pruefe: ibanGueltig, kuerze: true },
   { art: 'SVNR', re: /\b\d{2}[ ]?\d{6}[ ]?[A-Z][ ]?\d{3}\b/g },
   { art: 'STEUERID', re: /(?<![\d.,])\d{11}(?!\d|[.,]\d)/g, pruefe: steuerIdGueltig },
   { art: 'KARTE', re: /(?<![\d])(?:\d[ -]?){13,19}(?![\d])/g, pruefe: luhnGueltig },
@@ -111,6 +116,9 @@ const REGELN = [
   { art: 'TELEFON', re: /(?:(?<![\w+])\+|(?<!\d)00)\d{1,3}(?:[ \t/().-]*\d){7,13}|(?<![\d+])0\d{2,5}[ \t/-]?\d(?:[ \t/-]?\d){4,10}(?!\d)/g, pruefe: (w) => { const n = w.replace(/\D/g, '').length; return n >= 8 && n <= 15 } },
   { art: 'IP', re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, pruefe: (w) => !/^(?:127\.|0\.0\.0\.0)/.test(w) },
   { art: 'ADRESSE', re: new RegExp(`(?<!${WORT})${GROSS}[\\p{L}.-]*(?:straße|strasse|str\\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|pfad|kamp|feld|hof)\\s+\\d{1,4}\\s?[a-z]?(?![\\p{L}\\p{N}])`, 'gu') },
+  // Straßennamen mit Vorwort ohne typische Endung: „Am Mühlenbach 7“, „An der Kirche 2“, „Zum Sportplatz 1a“.
+  // Nur mit Hausnummer, nach der Komma, Satzende, Zeilenende oder eine Postleitzahl folgt; Zeitangaben ausgeschlossen.
+  { art: 'ADRESSE', re: new RegExp(`(?<!${WORT})(?:Am|An der|An den|Auf dem|Auf der|Im|In der|In den|Zum|Zur|Unter den|Hinter dem|Hinter der|Vor dem|Bei der)\\s+(?:${GROSS}[\\p{L}-]+\\s+){0,2}${GROSS}[\\p{L}-]+\\s+\\d{1,3}\\s?[a-z]?(?![\\p{L}\\p{N}])(?=[ \\t]*(?:[,;)]|\\r?\\n|$|\\.(?:\\s|$)|\\d{5}))`, 'gu'), pruefe: (w) => !KEINE_STRASSE.test(w) },
   { art: 'ADRESSE', re: new RegExp(`(?<![\\d])\\d{5}\\s+${GROSS}${NAMENSTEIL}+(?:[ -]${GROSS}${NAMENSTEIL}+)?`, 'gu'), pruefe: (w) => !/\b(?:Euro|EUR|Stück|Zeichen|Wörter|Seiten|Jahre|Tage|Einwohner|Quadratmeter)\b/.test(w) },
   { art: 'PERSON', re: new RegExp(`\\b(?:Herrn?|Frau|Hr\\.|Fr\\.|Dr\\.|Prof\\.|Dipl\\.-[A-Za-z]+\\.?)\\s+((?:(?:Dr|Prof)\\.\\s)?${GROSS}${NAMENSTEIL}+(?:\\s${GROSS}${NAMENSTEIL}+){0,2})`, 'gu'), gruppe: 1 },
   { art: 'PERSON', re: new RegExp(`\\b${FUNKTIONEN}\\s+((?:(?:Dr|Prof)\\.\\s)?${GROSS}${NAMENSTEIL}+(?:\\s${GROSS}${NAMENSTEIL}+){0,2})`, 'gu'), gruppe: 1 },
@@ -135,10 +143,20 @@ function erkenneMuster(text) {
       if (!roh) continue
       let wert = roh.trim().replace(/[.,;:]+$/u, '')
       if (regel.art === 'FIRMA') wert = wert.replace(/^(?:(?:Die|Der|Das|Den|Dem|Des|Eine|Einer)\s+)?(?:(?:Firma|Unternehmen|Kanzlei|Praxis)\s+)?/u, '')
+      let roh2 = roh
+      if (regel.kuerze && regel.pruefe && !regel.pruefe(wert)) {
+        // längster Anfang (an einem Trenner abgeschnitten) mit gültiger Prüfung
+        const schnitte = [...roh.matchAll(/\s+/g)].map((t) => t.index).reverse()
+        roh2 = ''
+        for (const i of schnitte) { if (regel.pruefe(roh.slice(0, i))) { roh2 = roh.slice(0, i); break } }
+        if (!roh2) continue
+        wert = roh2.trim()
+      }
       if (wert.length < 3 || (regel.pruefe && !regel.pruefe(wert))) continue
+      if (regel.art === 'IBAN') wert = wert.replace(/\s+/g, ' ')
       if (regel.art === 'PERSON' && STOP_NAMEN.has(normiere(wert))) continue
       const start = m.index + (regel.gruppe ? m[0].indexOf(roh) : 0)
-      treffer.push([start, start + roh.length])
+      treffer.push([start, start + roh2.length])
       const schluessel = `${regel.art}:${normiere(wert)}`
       if (!gesehen.has(schluessel)) {
         gesehen.add(schluessel)

@@ -32,6 +32,8 @@ const verifyToken = async (req, res, next) => {
   }
   req.userId = decoded.id;
   req.tokenIat = decoded.iat || 0;
+  // Sitzung mit „Angemeldet bleiben“ (länger als die 12-Stunden-Sitzung) – wird bei einer neuen Sitzung beibehalten
+  req.tokenGemerkt = (decoded.exp || 0) - (decoded.iat || 0) > 12 * 3600;
   req.anmeldeArt = decoded.art || 'passwort';
 
   // Konto bei jeder Anfrage prüfen: gelöscht, gesperrt, nicht freigegeben, Passwort inzwischen zurückgesetzt
