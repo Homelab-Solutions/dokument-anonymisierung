@@ -10,7 +10,7 @@ const { meldeAn } = require('../utils/sicherheit')
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 const router = express.Router()
-const DESIGNS = ['', 'light', 'dark', 'blueGray']
+const DESIGNS = ['', 'light', 'dark', 'blueGray', 'sand', 'auto']
 const passwortLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false })
 
 const audit = (req, action, details) =>

@@ -24,7 +24,7 @@
 - **Port:** 3004 (in `docker-compose.yml` änderbar).
 - **HTTPS:** Die App selbst spricht nur HTTP. Für Zugriff außerhalb des LAN einen Reverse-Proxy mit TLS davorschalten. Ohne HTTPS funktioniert „Kopieren“ trotzdem (Rückfall im Browser).
 - **Neustart:** wartende/laufende Aufträge werden als fehlgeschlagen markiert (Dateien liegen nur im Arbeitsspeicher) und müssen neu hochgeladen werden.
-- **Sicherung:** die Datenbank (Aufträge, Benutzer, Einstellungen) und die `.env` sichern; weitere Daten legt DocShade nicht ab.
+- **Sicherung:** `docker compose exec dokument_anonymisierung_app sh -c 'cd backend && node scripts/sicherung.js erstellen'` legt eine Sicherung der Datenbank unter `data/sicherungen/` ab (Wiederherstellen: `… wiederherstellen <datei> --ja`). Zusätzlich die `.env` sichern (enthält `JWT_SECRET`, ohne den die Ersetzungslisten nicht lesbar sind). Im Container-Image läuft die Sicherung täglich automatisch (siehe README).
 
 ## Häufige Probleme
 | Problem | Abhilfe |

@@ -154,7 +154,7 @@ export default function AuftragNeu({ onErstellt }) {
                   <option key={m.name} value={m.name}>{m.name}{m.groesse ? ` (${m.groesse})` : ''}</option>
                 ))}
               </select>
-              <p className="text-xs text-gray-500 mt-1">🔒 Nur lokale Modelle des Büro-PCs – die Originaldaten verlassen das Haus nicht.</p>
+              <p className="text-xs text-gray-500 mt-1">🔒 Nur lokale Modelle Ihres Ollama-Servers – die Originaldaten verlassen Ihr Netz nicht.</p>
             </div>
           </div>
 
@@ -182,7 +182,7 @@ export default function AuftragNeu({ onErstellt }) {
                 <textarea className="input-field h-24 resize-y" value={frage} onChange={(e) => setFrage(e.target.value)} disabled={laden}
                   placeholder="z. B. Fasse den Tagesordnungspunkt in 5 Stichpunkten zusammen und nenne offene Fragen." />
                 <select className="input-field" value={frageModell} onChange={(e) => setFrageModell(e.target.value)} disabled={laden}>
-                  <optgroup label="Lokal (Büro-PC)">
+                  <optgroup label="Lokal">
                     {(modelle?.lokal || []).map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
                   </optgroup>
                   {modelle?.cloud?.length > 0 && (

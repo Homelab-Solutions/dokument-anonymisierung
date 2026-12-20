@@ -23,7 +23,9 @@ const DESIGNS = [
   ['', '⚙️ Standard', 'wie von der Administration festgelegt'],
   ['light', '🌞 Hell', ''],
   ['dark', '🌙 Dunkel', ''],
-  ['blueGray', '🔵 Blaugrau', '']
+  ['blueGray', '🔵 Blaugrau', ''],
+  ['sand', '📜 Sand', 'warmes Papier, ruhig zum Lesen'],
+  ['auto', '🖥️ Automatisch', 'folgt Hell/Dunkel des Geräts']
 ]
 
 export default function Settings({ user, onLogout, onDesign, onUserChange, onZweiFaGeaendert }) {
@@ -173,7 +175,7 @@ export default function Settings({ user, onLogout, onDesign, onUserChange, onZwe
           <h1 className="text-3xl font-bold text-gray-900">⚙️ Meine Einstellungen</h1>
           <nav className="flex flex-wrap gap-2 mt-3 text-sm" aria-label="Abschnitte">
             {[['profil', 'Profil'], ['design', 'Design'], ['statistik', 'Statistik'], ['passwort', 'Passwort'], ['zwei-faktor', 'Zwei-Faktor'], ['datenschutz', 'Datenschutz']].map(([id, t]) => (
-              <a key={id} href={`#${id}`} className="px-3 py-1 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-100">{t}</a>
+              <a key={id} href={`#${id}`} className="inline-flex items-center min-h-[44px] px-4 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-100">{t}</a>
             ))}
           </nav>
           <Status wert={status.laden} />
@@ -352,7 +354,7 @@ export default function Settings({ user, onLogout, onDesign, onUserChange, onZwe
             <li>✅ Du siehst nur deine eigenen Aufträge. Andere Benutzer sehen nicht, was du hochgeladen hast.</li>
             <li>✅ Originaldateien werden nicht gespeichert, nur der anonymisierte Text.</li>
             <li>✅ Die Ersetzungsliste (Platzhalter → Original) wird verschlüsselt gespeichert.</li>
-            <li>✅ Die Anonymisierung läuft nur mit einem lokalen Ollama-Modell auf dem Büro-PC; nur eine optionale Frage danach darf an ein Ollama-Cloud-Modell gehen – mit anonymisiertem Text.</li>
+            <li>✅ Die Anonymisierung läuft nur mit einem lokalen Ollama-Modell auf Ihrem eigenen Ollama-Server; nur eine optionale Frage danach darf an ein Ollama-Cloud-Modell gehen – mit anonymisiertem Text.</li>
             <li>✅ Aufträge werden nach {gs?.aufbewahrung_tage || 90} Tagen automatisch gelöscht (archivierte ausgenommen).</li>
           </ul>
           <div className="mt-5 pt-4 border-t border-gray-200">

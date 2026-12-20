@@ -3,6 +3,13 @@ const pool = require('./db');
 
 let transporter = null;
 
+/** Das SMTP-Passwort liegt verschlüsselt in der Datenbank (ältere Installationen: noch im Klartext, gilt weiter). */
+function smtpPasswort(wert) {
+  const w = String(wert || '');
+  if (!w.startsWith('v1:')) return w;
+  try { return String(require('./krypto').entschluessle(w)); } catch { return w; }
+}
+
 let absender = '';
 let zielInfo = '';
 
@@ -30,7 +37,7 @@ async function initializeTransporter() {
       host: e.smtp_host.trim(),
       port,
       secure,
-      ...(e.smtp_user ? { auth: { user: e.smtp_user.trim(), pass: e.smtp_password || '' } } : {}),
+      ...(e.smtp_user ? { auth: { user: e.smtp_user.trim(), pass: smtpPasswort(e.smtp_password) } } : {}),
       connectionTimeout: 15000,
       greetingTimeout: 10000,
       socketTimeout: 20000
@@ -157,6 +164,7 @@ async function sendeMail({ to, subject, html, text }) {
 }
 
 module.exports = {
+  smtpPasswort,
   sendeMail,
   initializeTransporter,
   pruefeVerbindung,

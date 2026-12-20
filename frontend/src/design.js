@@ -1,6 +1,10 @@
-/* Design (Hell / Dunkel / Blaugrau + Primärfarbe). Gilt für alle Benutzer; gespeichert in den Admin-Einstellungen,
+/* Design (Hell / Dunkel / Blaugrau / Sand / Automatisch + Primärfarbe). Gilt für alle Benutzer; gespeichert in den Admin-Einstellungen,
  * im Browser zwischengespeichert, damit beim Laden nichts flackert. */
-export const MODI = ['light', 'dark', 'blueGray']
+export const MODI = ['light', 'dark', 'blueGray', 'sand', 'auto']
+// Tatsächliche CSS-Klassen ('auto' folgt der Einstellung des Geräts: Hell oder Dunkel)
+const KLASSEN = ['light', 'dark', 'blueGray', 'sand']
+const dunkelBevorzugt = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+const aufloesen = (m) => (m === 'auto' ? (dunkelBevorzugt() ? 'dark' : 'light') : m)
 const STANDARD = { modus: 'light', primaer: '#2563EB' }
 
 function textFarbe(hex) {
@@ -32,12 +36,13 @@ export function wendeDesignAn({ modus, primaer } = {}) {
     primaer: /^#[0-9a-f]{6}$/i.test(primaer || '') ? primaer : STANDARD.primaer
   }
   const html = document.documentElement
-  MODI.forEach((m) => html.classList.remove(m))
-  html.classList.add(eigenerModus() || d.modus)
+  const aktiv = aufloesen(eigenerModus() || d.modus)
+  KLASSEN.forEach((m) => html.classList.remove(m))
+  html.classList.add(aktiv)
   html.style.setProperty('--akzent', d.primaer)
   html.style.setProperty('--akzent-text', textFarbe(d.primaer))
   localStorage.setItem('docshade-design', JSON.stringify(d))
-  return { ...d, aktiv: eigenerModus() || d.modus }
+  return { ...d, aktiv }
 }
 
 export function gespeichertesDesign() {
@@ -55,4 +60,13 @@ export async function ladeDesign() {
     }
   } catch {}
   return gespeichertesDesign()
+}
+
+/** Ruft `fn` auf, wenn das Gerät zwischen Hell und Dunkel wechselt (nur relevant für „Automatisch“). */
+export function beobachteGeraet(fn) {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+  const mq = window.matchMedia('(prefers-color-scheme: dark)')
+  const h = () => fn(wendeDesignAn(gespeichertesDesign()))
+  mq.addEventListener?.('change', h)
+  return () => mq.removeEventListener?.('change', h)
 }

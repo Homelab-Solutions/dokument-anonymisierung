@@ -4,6 +4,8 @@ const { verifyToken, verifyAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
+const THEME_MODI = ['light', 'dark', 'blueGray', 'sand', 'auto'];
+
 router.get('/theme', verifyToken, verifyAdmin, async (req, res) => {
   try {
     const conn = await pool.getConnection();
@@ -28,9 +30,12 @@ router.post('/theme/:key', verifyToken, verifyAdmin, async (req, res) => {
   try {
     if (!String(req.params.key).startsWith('theme_')) return res.status(400).json({ error: 'Nur Design-Einstellungen' });
     if (istKiSchluessel(req.params.key)) return res.status(400).json({ error: 'KI-Einstellungen nur über Administration → KI (Ollama)' });
-    const { value } = req.body;
-    if (req.params.key === 'registrierung_modus' && !['aus', 'freigabe', 'offen'].includes(value)) return res.status(400).json({ error: 'Ungültiger Registrierungs-Modus' });
     const { key } = req.params;
+    const value = String((req.body && req.body.value) ?? '');
+    // Nur die zwei Design-Werte, streng geprüft (sie werden ohne Anmeldung ausgeliefert)
+    if (key === 'theme_modus' && !THEME_MODI.includes(value)) return res.status(400).json({ error: 'Unbekanntes Design' });
+    if (key === 'theme_primary_color' && !/^#[0-9a-fA-F]{6}$/.test(value)) return res.status(400).json({ error: 'Farbe bitte als #RRGGBB' });
+    if (!['theme_modus', 'theme_primary_color'].includes(key)) return res.status(400).json({ error: 'Unbekannte Design-Einstellung' });
 
     const conn = await pool.getConnection();
     const [existing] = await conn.query(
@@ -332,7 +337,12 @@ router.post('/settings/:key', verifyToken, verifyAdmin, async (req, res) => {
     const { key } = req.params;
     if (key === 'smtp_password_gesetzt') return res.status(400).json({ error: 'Ungültiger Schlüssel' });
     if (istKiSchluessel(key)) return res.status(400).json({ error: 'KI-Einstellungen nur über Administration → KI (Ollama)' });
-    const value = req.body.value;
+    if (!/^[a-z0-9_]{1,64}$/.test(key)) return res.status(400).json({ error: 'Ungültiger Schlüssel' });
+    let value = req.body.value;
+    if (key === 'theme_modus' && !THEME_MODI.includes(value)) return res.status(400).json({ error: 'Unbekanntes Design' });
+    if (key === 'theme_primary_color' && !/^#[0-9a-fA-F]{6}$/.test(String(value))) return res.status(400).json({ error: 'Farbe bitte als #RRGGBB' });
+    if (value !== null && value !== undefined && typeof value === 'object') return res.status(400).json({ error: 'Ungültiger Wert' });
+    if (String(value ?? '').length > 4000) return res.status(400).json({ error: 'Wert zu lang' });
     if (key === 'registrierung_modus' && !['aus', 'freigabe', 'offen'].includes(value)) return res.status(400).json({ error: 'Ungültiger Registrierungs-Modus' });
     const sicherheit = require('../utils/sicherheit');
     const fehler = sicherheit.pruefeEinstellung(key, String(value ?? ''));
@@ -341,6 +351,8 @@ router.post('/settings/:key', verifyToken, verifyAdmin, async (req, res) => {
       const [[u]] = await pool.query('SELECT role FROM users WHERE id = ?', [parseInt(value, 10)]);
       if (!u || u.role === 'admin') return res.status(400).json({ error: 'Administratoren können nicht ohne Anmeldung arbeiten.' });
     }
+    // SMTP-Passwort verschlüsselt ablegen (Schlüssel aus JWT_SECRET, wie die Ersetzungslisten)
+    if (key === 'smtp_password' && value) value = require('../utils/krypto').verschluessle(String(value));
     await pool.query('INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()', [key, String(value ?? '')]);
     if (key.startsWith('smtp_')) require('../utils/emailService').initializeTransporter();
     res.json({ message: 'Setting gespeichert' });
@@ -367,7 +379,7 @@ router.post('/email/verbindung', verifyToken, verifyAdmin, async (req, res) => {
   res.json(await pruefeVerbindung());
 });
 
-// KI-Verarbeitung: ausschließlich Ollama (eigene Instanz, z. B. Büro-PC; Cloud-Modelle nur über dieselbe Instanz)
+// KI-Verarbeitung: ausschließlich Ollama (eigene Instanz; Cloud-Modelle nur über dieselbe Instanz)
 const ollama = require('../utils/ollama');
 const KI_SCHLUESSEL = new Set(['ollama_url', 'anon_modell', 'frage_modell']);
 const istKiSchluessel = (key) => KI_SCHLUESSEL.has(key) || key.startsWith('ai_') || key.startsWith('ollama_');

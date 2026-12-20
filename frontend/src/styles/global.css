@@ -14,9 +14,14 @@ html {
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  /* ruhige, flache Fläche statt Farbverlauf */
+  background: #f5f6f8;
+  color: #1f2937;
   min-height: 100vh;
 }
+/* Überschriften mit Buchschrift (lokal vorhandene Schriften, nichts wird nachgeladen) */
+h1, h2 { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; letter-spacing: -0.01em; }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
 
 button {
   @apply transition-all duration-200 cursor-pointer;
@@ -135,3 +140,47 @@ html.dark .border-blue-200, html.blueGray .border-blue-200 { border-color: var(-
 .speicher-toast.fehler { background: #b91c1c; color: #fff; }
 .speicher-toast button { color: inherit; opacity: .8; margin-left: auto; padding-left: .5rem; }
 @media (prefers-reduced-motion: reduce) { .speicher-toast { animation: none; } }
+
+/* ===== Sand: warmes Papier (helles Design) ===== */
+html.sand {
+  --seite: #f3eee5; --flaeche: #fbf8f2; --flaeche-2: #f0e9dd; --flaeche-3: #e5dccc;
+  --text-1: #2b2520; --text-2: #4b4139; --text-3: #6b5e52; --rand: #d8ccb9;
+  color-scheme: light;
+}
+html.sand body { background: var(--seite); color: var(--text-1); }
+html.sand :is(.bg-white, .card) { background-color: var(--flaeche) !important; }
+html.sand :is(.bg-gray-50, .bg-gray-100, .bg-slate-50) { background-color: var(--flaeche-2) !important; }
+html.sand :is(.bg-gray-200, .btn-secondary) { background-color: var(--flaeche-3) !important; color: var(--text-1) !important; }
+html.sand :is(.text-gray-900, .text-gray-800) { color: var(--text-1) !important; }
+html.sand :is(.text-gray-700, .text-gray-600) { color: var(--text-2) !important; }
+html.sand :is(.text-gray-500, .text-gray-400) { color: var(--text-3) !important; }
+html.sand :is(.border-gray-100, .border-gray-200, .border-gray-300) { border-color: var(--rand) !important; }
+html.sand :is(.input-field, select, textarea) { background-color: #fffdf9; color: var(--text-1); border-color: var(--rand); }
+
+/* Weniger Bewegung, wenn im System so eingestellt */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+/* Hell: sehr helles Grau als Schrift erreicht auf Weiß kein 4,5:1 – etwas dunkler */
+html.light .text-gray-400, html.light .placeholder-gray-400::placeholder { color: #5b6270 !important; }
+
+/* Telefon: Bedienelemente mindestens 44 px hoch (Fingerbedienung) */
+@media (max-width: 720px) {
+  button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) { min-height: 44px; }
+}
+
+/* Anmeldeseiten: ruhige Fläche im jeweiligen Design */
+.login-seite { background: #f5f6f8; }
+html.dark .login-seite, html.blueGray .login-seite, html.sand .login-seite { background: var(--seite); }
+.schwaerzung { display: flex; gap: .4rem; justify-content: center; }
+.schwaerzung span { display: block; height: .55rem; border-radius: 2px; background: currentColor; opacity: .8; color: #1f2937; }
+.schwaerzung span:nth-child(1) { width: 3.5rem; } .schwaerzung span:nth-child(2) { width: 6rem; } .schwaerzung span:nth-child(3) { width: 2.25rem; background: var(--akzent); opacity: 1; }
+html.dark .schwaerzung span, html.blueGray .schwaerzung span { color: var(--text-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .schwaerzung span { animation: schwaerzen .7s ease-out both; transform-origin: left; }
+  .schwaerzung span:nth-child(2) { animation-delay: .12s; } .schwaerzung span:nth-child(3) { animation-delay: .24s; }
+}
+@keyframes schwaerzen { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Helle Designs: Links in der Primärfarbe etwas dunkler, damit auch helle Primärfarben 4,5:1 erreichen */
+html.light :is(.text-blue-600, .text-blue-700), html.sand :is(.text-blue-600, .text-blue-700) { color: color-mix(in srgb, var(--akzent) 75%, black) !important; }

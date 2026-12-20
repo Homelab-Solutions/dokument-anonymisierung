@@ -67,7 +67,7 @@ function Zugangslinks({ u, melde, onGeaendert }) {
         </ul>
       )}
       <div className="flex gap-2">
-        <input className="input-field flex-1" placeholder="Bezeichnung, z. B. Büro-PC" value={bez} maxLength={100} onChange={(e) => setBez(e.target.value)} aria-label="Bezeichnung des Zugangslinks" />
+        <input className="input-field flex-1" placeholder="Bezeichnung, z. B. Arbeitsplatz 2" value={bez} maxLength={100} onChange={(e) => setBez(e.target.value)} aria-label="Bezeichnung des Zugangslinks" />
         <button type="button" className="btn-secondary whitespace-nowrap" onClick={erstellen}>➕ Link erstellen</button>
       </div>
     </div>

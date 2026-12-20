@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0] - 2026-12-20
+
+- Sicherung und Wiederherstellung der Datenbank: täglich automatisch im Container (die letzten 7, `SICHERUNG_BEHALTEN`), von Hand mit `node scripts/sicherung.js erstellen | liste | wiederherstellen`. Vor dem Wiederherstellen wird der jetzige Stand gesichert; manipulierte Sicherungen werden abgelehnt.
+- Sicherheit: Das SMTP-Passwort wird verschlüsselt gespeichert (ein bisher gespeichertes gilt weiter, beim nächsten Speichern wird es verschlüsselt). Ungenutzter Endpunkt zum Speichern beliebiger Benutzer-Einstellungen entfernt. Administrations-Einstellungen und Design-Werte werden streng geprüft (Schlüssel, Länge, nur bekannte Designs und Farben im Format #RRGGBB). Anfragen höchstens 2 MB statt 50 MB; zu große oder kaputte Anfragen bekommen eine klare Meldung statt „Fehler“.
+- Datenbank: Die Skripte wechseln nicht mehr selbst die Datenbank; es gilt immer `DB_NAME`. Ist die Datenbank beim Start noch nicht erreichbar (z. B. nach einem Neustart des Servers), wartet DocShade bis zu 10 Minuten und versucht es erneut, statt sich zu beenden (`DB_WARTEN_SEKUNDEN`, Standard 600). Falsche Zugangsdaten werden weiter sofort gemeldet.
+- Schneller: Antworten werden komprimiert, Programmdateien lange zwischengespeichert, selten gebrauchte Seiten erst bei Bedarf geladen (Startseite ca. 423 KB → 108 KB).
+- Aussehen: neues Design „Sand“ und „Automatisch“ (folgt Hell/Dunkel des Geräts); ruhige Anmeldeseiten ohne Farbverläufe; Überschriften in Buchschrift; besserer Kontrast (Links, helles Grau); auf dem Telefon mindestens 44 px hohe Bedienelemente; weniger Bewegung bei entsprechender Systemeinstellung; App-Symbol als Favicon.
+- Texte ohne Bezug auf einen bestimmten Rechner („Büro-PC“); README neu und kürzer, Schnellstart-Datei darin aufgegangen; neue Beispielbilder (Sand, schmale Ansicht, Erstanmeldung).
+- Entwicklungs-Dockerfile (`Dockerfile.dev`): Gesundheitsprüfung ergänzt.
+
 ## [1.1.1] - 2026-12-18
 
 - Laufzeit auf Node.js 26 (aktuelle LTS) umgestellt; Node 20 erhält keine Sicherheitsupdates mehr.

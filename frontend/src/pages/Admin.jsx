@@ -555,6 +555,8 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
                   <option value="light">🌞 Hell</option>
                   <option value="dark">🌙 Dunkel</option>
                   <option value="blueGray">🔵 Blaugrau</option>
+                  <option value="sand">📜 Sand</option>
+                  <option value="auto">🖥️ Automatisch (Gerät)</option>
                 </select>
               </div>
               <div>

@@ -49,7 +49,6 @@ curl -H "Authorization: Bearer $TOKEN" \
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/settings` | eigene Einstellungen |
-| POST | `/settings/:key` | `{value}`; Schlüssel mit `api_key` oder `ai_` werden abgelehnt (keine externen KI-Anbieter) |
 
 ## Administration (nur Rolle `admin`)
 | Methode | Pfad | Zweck |

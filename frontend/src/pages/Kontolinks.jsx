@@ -8,13 +8,13 @@ const tokenAusAdresse = () => decodeURIComponent((window.location.hash || '').sl
 
 function Rahmen({ untertitel, children }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 flex items-center justify-center p-4">
+    <div className="min-h-screen login-seite flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold text-white mb-2">🎭 DocShade</h1>
-          <p className="text-gray-400">{untertitel}</p>
+          <h1 className="text-5xl font-bold text-gray-900 mb-2">🎭 DocShade</h1>
+          <p className="text-gray-600">{untertitel}</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-2xl p-8 space-y-4">{children}</div>
+        <div className="bg-white border border-gray-200 rounded-2xl shadow-md p-8 space-y-4">{children}</div>
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 {
   "name": "docshade-backend",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "license": "MIT",
   "description": "DocShade - KI-basierte Dokumentenanonymisierung",
   "main": "server.js",
@@ -12,6 +12,7 @@
   "dependencies": {
     "axios": "^1.22.0",
     "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "docx": "^9.16.2",
     "dotenv": "^16.3.1",

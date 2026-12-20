@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const compression = require('compression');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 // Ohne eigenen, langen JWT_SECRET nicht starten: sonst wären Anmeldungen fälschbar.
@@ -55,8 +56,11 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+// Größte JSON-Anfrage ist die Rückübersetzung (2 MB); Dateien kommen per Upload (multer), nicht als JSON.
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ limit: '100kb', extended: false }));
+// Antworten komprimieren (Oberfläche ~390 KB → ~120 KB); Live-Status-Abfragen sind klein und bleiben unberührt
+app.use(compression({ threshold: 1024 }));
 
 // Routes
 // Design (Hell/Dunkel/Blaugrau, Primärfarbe) – ohne Anmeldung, damit auch die Anmeldeseite es zeigt. Nur diese zwei Werte.
@@ -84,13 +88,23 @@ app.get('/api/health', (req, res) => {
 
 // Frontend (Vite-Build)
 const frontendDist = path.resolve(__dirname, '../frontend/dist');
-app.use(express.static(frontendDist));
+// Dateien unter /assets tragen einen Inhalts-Hash im Namen → lange zwischenspeichern; index.html immer frisch
+app.use('/assets', express.static(path.join(frontendDist, 'assets'), { immutable: true, maxAge: '365d', index: false }));
+app.use(express.static(frontendDist, { index: false, maxAge: '1d' }));
 app.get(/^\/(?!api\/).*/, (req, res) => {
+  res.set('Cache-Control', 'no-cache');
   res.sendFile(path.join(frontendDist, 'index.html'));
 });
+// Unbekannte API-Pfade: JSON statt der Oberfläche
+app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden' }));
 
 // Error Handler
 app.use((err, req, res, next) => {
+  // Fehler der Anfrage selbst (zu groß, kaputtes JSON): 4xx mit kurzer Meldung, ohne Stacktrace im Log
+  const status = Number(err.status || err.statusCode) || 500;
+  if (status >= 400 && status < 500) {
+    return res.status(status).json({ error: status === 413 ? 'Anfrage zu groß' : 'Ungültige Anfrage' });
+  }
   console.error(err.stack);
   res.status(500).json({
     error: 'Ein Fehler ist aufgetreten',
@@ -113,6 +127,16 @@ const PORT = process.env.PORT || 3004;
     ]);
     await aufbewahrung();
     setInterval(aufbewahrung, 6 * 60 * 60 * 1000).unref();
+    // Tägliche automatische Sicherung, nur im Container-Betrieb (DATA_DIR gesetzt). SICHERUNG_BEHALTEN=0 schaltet sie ab.
+    const behalten = Math.min(90, Math.max(0, parseInt(process.env.SICHERUNG_BEHALTEN ?? '7', 10) || 0));
+    if (process.env.DATA_DIR && behalten > 0) {
+      const sicherung = require('./utils/sicherung');
+      const taeglich = () => sicherung.erstelle({ zusatz: 'auto' })
+        .then(() => sicherung.raeumeAuf(behalten))
+        .catch((err) => console.error('[sicherung]', err.message));
+      setTimeout(taeglich, 10 * 60 * 1000).unref();
+      setInterval(taeglich, 24 * 60 * 60 * 1000).unref();
+    }
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`✅ DocShade Backend läuft auf http://0.0.0.0:${PORT}`);
     });

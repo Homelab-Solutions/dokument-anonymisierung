@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Homelab-Solutions/dokument-anonymisierung/issues</Support>
   <Project>https://github.com/Homelab-Solutions/dokument-anonymisierung</Project>
-  <Overview>Dokumente vor der Weitergabe an KI-Dienste anonymisieren: Texterkennung, Ersetzung von Namen, Adressen und Kontodaten durch Platzhalter mit lokaler KI (Ollama). Braucht eine MariaDB/MySQL-Datenbank.</Overview>
+  <Overview>Dokumente vor der Weitergabe an KI-Dienste anonymisieren: Texterkennung, Ersetzung von Namen, Adressen und Kontodaten durch Platzhalter mit lokaler KI (Ollama). Tägliche Sicherung, Zwei-Faktor-Anmeldung, mehrere Designs. Braucht eine MariaDB/MySQL-Datenbank.</Overview>
   <Category>AI: Productivity: Security:</Category>
   <Icon>https://raw.githubusercontent.com/homelab-solutions/dokument-anonymisierung/main/dokument-anonymisierung-icon.png</Icon>
   <WebUI>http://[IP]:[PORT:3004]/</WebUI>
@@ -24,6 +24,7 @@
   <Config Name="ADMIN_USER" Target="ADMIN_USER" Default="" Mode="" Description="Erstzugang (nur wenn noch kein Benutzer existiert): leer = admin" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="ADMIN_PASSWORD" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Erstzugang: leer = admin; beim ersten Anmelden ist ein eigenes Passwort Pflicht" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="JWT_SECRET" Target="JWT_SECRET" Default="" Mode="" Description="leer = wird erzeugt und im Datenordner gespeichert" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="SICHERUNG_BEHALTEN" Target="SICHERUNG_BEHALTEN" Default="7" Mode="" Description="Tägliche Sicherung der Datenbank nach /app/data/sicherungen: Anzahl, 0 = aus" Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer-ID der App und der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppen-ID der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
 </Container>

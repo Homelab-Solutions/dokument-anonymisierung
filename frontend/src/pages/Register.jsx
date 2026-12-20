@@ -62,17 +62,15 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-96 h-96 bg-blue-500 opacity-10 rounded-full blur-3xl animate-pulse"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-500 opacity-10 rounded-full blur-3xl animate-pulse"></div>
+    <div className="min-h-screen login-seite flex items-center justify-center p-4 relative overflow-hidden">
 
       <div className="relative z-10 w-full max-w-md">
-        <div className="text-center mb-8 animate-slideIn">
-          <h1 className="text-5xl font-bold text-white mb-2">🎭 DocShade</h1>
-          <p className="text-gray-400">Jetzt registrieren</p>
+        <div className="text-center mb-8 fade-in">
+          <h1 className="text-5xl font-bold text-gray-900 mb-2">🎭 DocShade</h1>
+          <p className="text-gray-600">Jetzt registrieren</p>
         </div>
 
-        <div className="bg-white bg-opacity-95 backdrop-blur rounded-2xl shadow-2xl p-8 animate-slideIn">
+        <div className="bg-white border border-gray-200 rounded-2xl shadow-md p-8 fade-in">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Neues Konto erstellen</h2>
 
           {modus === 'aus' && (

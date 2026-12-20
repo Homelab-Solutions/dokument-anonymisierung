@@ -1,17 +1,22 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
-import Register from './pages/Register'
-import PasswortNeu from './pages/PasswortNeu'
-import Pflichtwechsel from './pages/Pflichtwechsel'
-import { EmailBestaetigen, KontoSperren, Zugang } from './pages/Kontolinks'
 import Dashboard from './pages/Dashboard'
-import Settings from './pages/Settings'
-import Admin from './pages/Admin'
-import Legal from './pages/Legal'
 import CookieConsent from './components/CookieConsent'
 import axios from 'axios'
-import { ladeDesign, wendeDesignAn, gespeichertesDesign, setzeEigenenModus } from './design'
+import { ladeDesign, wendeDesignAn, gespeichertesDesign, setzeEigenenModus, beobachteGeraet } from './design'
+
+// Selten gebrauchte Seiten erst bei Bedarf laden (kleinerer Start)
+const Register = lazy(() => import('./pages/Register'))
+const PasswortNeu = lazy(() => import('./pages/PasswortNeu'))
+const Pflichtwechsel = lazy(() => import('./pages/Pflichtwechsel'))
+const EmailBestaetigen = lazy(() => import('./pages/Kontolinks').then((m) => ({ default: m.EmailBestaetigen })))
+const KontoSperren = lazy(() => import('./pages/Kontolinks').then((m) => ({ default: m.KontoSperren })))
+const Zugang = lazy(() => import('./pages/Kontolinks').then((m) => ({ default: m.Zugang })))
+const Settings = lazy(() => import('./pages/Settings'))
+const Admin = lazy(() => import('./pages/Admin'))
+const Legal = lazy(() => import('./pages/Legal'))
+const Laden = () => <div className="min-h-screen" aria-busy="true" />
 
 // Abgelaufene oder ungültige Sitzung: bei 401 einer geschützten Anfrage abmelden
 const ANMELDE_PFADE = ['/api/auth/login', '/api/auth/register', '/api/auth/2fa/', '/api/auth/entsperren', '/api/auth/zugang', '/api/auth/vertrauen', '/api/auth/me']
@@ -54,7 +59,8 @@ export default function App() {
       .finally(() => setPruefe(false))
 
     ladeDesign().then((d) => setTheme(d.aktiv))
-    return () => { axios.interceptors.response.eject(interceptor); window.fetch = originalFetch }
+    const ohneGeraet = beobachteGeraet((d) => setTheme(d.aktiv))
+    return () => { axios.interceptors.response.eject(interceptor); window.fetch = originalFetch; ohneGeraet() }
   }, [])
 
   /** Fragt den Server, wer angemeldet ist (Cookie oder älteres Token). */
@@ -118,7 +124,9 @@ export default function App() {
     return (
       <Router>
         <div className={theme}>
-          <Pflichtwechsel user={user} onFertig={() => holeMich()} onLogout={handleLogout} />
+          <Suspense fallback={<Laden />}>
+            <Pflichtwechsel user={user} onFertig={() => holeMich()} onLogout={handleLogout} />
+          </Suspense>
         </div>
       </Router>
     )
@@ -128,6 +136,7 @@ export default function App() {
   return (
     <Router>
       <div className={theme}>
+        <Suspense fallback={<Laden />}>
         <Routes>
           <Route path="/login" element={!isAuthenticated ? <Login onLogin={handleLogin} /> : <Navigate to="/dashboard" />} />
           <Route path="/passwort-zuruecksetzen" element={<PasswortNeu />} />
@@ -156,6 +165,7 @@ export default function App() {
 
           <Route path="/" element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} />} />
         </Routes>
+        </Suspense>
 
         <CookieConsent />
       </div>
