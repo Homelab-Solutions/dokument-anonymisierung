@@ -55,6 +55,9 @@ export default function Header({ user, onLogout }) {
               {user?.role === 'admin' && (
                 <Link role="menuitem" to="/admin" className={menueKlasse} onClick={() => setOffen(false)}>🔧 Administration</Link>
               )}
+              {user?.role === 'admin' && (
+                <a role="menuitem" href="/api/export-alles" className={menueKlasse}>🔐 Alles exportieren</a>
+              )}
               <hr className="border-gray-200" />
               <button role="menuitem" onClick={abmelden} className="block w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded">
                 🚪 Abmelden
@@ -63,6 +66,11 @@ export default function Header({ user, onLogout }) {
           )}
         </div>
       </div>
+      {user && !user.two_fa_enabled && (
+        <div role="status" className="bg-red-50 text-red-800 border-t border-red-200 px-4 py-2 text-sm">
+          <strong>Zwei-Faktor-Anmeldung ist noch nicht eingerichtet.</strong> Ohne sie genügt ein gestohlenes oder erratenes Passwort für den Zugriff auf deine Aufträge. Die Verantwortung für den Schutz der Daten liegt bei dir. <Link to="/settings" className="underline">Jetzt einrichten</Link>
+        </div>
+      )}
     </header>
   )
 }

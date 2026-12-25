@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 - 2026-12-25
+- Neu: **Ruhe-Verschlüsselung** der Auftragsinhalte in der Datenbank (anonymisierter Text, Frage, Antwort, Hinweise; `afe1:`, Schlüssel unter `data/.data-key` oder `DATA_KEY`). Bestand wird beim Start verschlüsselt. Die Volltextsuche im anonymisierten Text entfällt (Suche nach Titel, Kategorie und Dateiname bleibt). Die Ersetzungslisten waren schon verschlüsselt.
+- Neu: **Alles exportieren (verschlüsselt)** (Menü → Alles exportieren, nur Administratoren): Einrichtung von Entschlüsselungsschlüssel und 12 Wiederherstellungs-Wörtern, ZIP mit AES-256 mit Benutzern, allen Aufträgen, anonymisierten Texten und Ersetzungslisten, Einstellungen ohne Zugangsdaten; 2FA-Code wenn aktiv (nur App-2FA); Fehlversuche begrenzt, Eintrag im Audit-Log.
+- Neu: dauerhafter Hinweis, solange die 2FA nicht eingerichtet ist.
+- Offen: nur mit Attrappen getestet (nicht gegen die echte Datenbank); Ersetzungslisten nutzen weiter den JWT_SECRET-Schlüssel.
+
 ## [1.2.0] - 2026-12-20
 
 - Sicherung und Wiederherstellung der Datenbank: täglich automatisch im Container (die letzten 7, `SICHERUNG_BEHALTEN`), von Hand mit `node scripts/sicherung.js erstellen | liste | wiederherstellen`. Vor dem Wiederherstellen wird der jetzige Stand gesichert; manipulierte Sicherungen werden abgelehnt.

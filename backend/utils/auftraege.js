@@ -5,6 +5,7 @@
  * anonymisierten Texte und die verschlüsselte Ersetzungsliste. Bei einem Neustart des Dienstes gehen wartende Dateien
  * verloren; solche Aufträge werden als fehlgeschlagen markiert. */
 const pool = require('./db')
+const ruhe = require('./ruhe')
 const ollama = require('./ollama')
 const { leseText } = require('./textauszug')
 const anon = require('./anonymisierung')
@@ -16,11 +17,13 @@ let laeuft = false
 async function setzeAuftrag(id, felder) {
   const keys = Object.keys(felder)
   if (!keys.length) return
+  felder = ruhe.schuetzeFelder('auftraege', felder)
   await pool.query(`UPDATE auftraege SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...keys.map((k) => felder[k]), id])
 }
 
 async function setzeDatei(id, felder) {
   const keys = Object.keys(felder)
+  felder = ruhe.schuetzeFelder('auftrag_dateien', felder)
   await pool.query(`UPDATE auftrag_dateien SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...keys.map((k) => felder[k]), id])
 }
 
@@ -28,7 +31,7 @@ async function setzeDatei(id, felder) {
 async function erstelle(userId, { titel, kategorie, dateien, anonModell, immer, nie, frage, frageModell, frageCloud }) {
   const [r] = await pool.query(
     'INSERT INTO auftraege (user_id, titel, kategorie, status, phase, anon_modell, frage, frage_modell, frage_cloud) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [userId, titel, kategorie || null, 'wartet', 'In der Warteschlange', anonModell, frage || null, frage ? frageModell : null, frage ? Boolean(frageCloud) : false]
+    [userId, titel, kategorie || null, 'wartet', 'In der Warteschlange', anonModell, ruhe.verschluessle(frage || null), frage ? frageModell : null, frage ? Boolean(frageCloud) : false]
   )
   const id = r.insertId
   const eingereiht = []

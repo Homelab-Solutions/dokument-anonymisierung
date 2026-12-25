@@ -2,8 +2,7 @@
 
 DocShade ersetzt Namen, Adressen, Telefonnummern, Kontodaten und ähnliche Angaben in Dokumenten durch Platzhalter wie `[PERSON_1]` – bevor der Text an einen KI-Assistenten weitergegeben wird. Die Erkennung läuft **nur mit einer eigenen Ollama-KI**; die Originaldaten verlassen Ihr Netz nicht.
 
-![Ergebnis mit Rest-Risiko-Prüfung](docs/screenshots/01-ergebnis-rest-risiko.png)
-
+![DocShade](docs/screenshots/titelbild-dokument_anonymisierung.png)
 ## Was es kann
 
 - **Aufträge mit mehreren Dateien** (bis 20 Dateien je 25 MB): PDF (auch Scans per Texterkennung), DOCX, TXT, PNG, JPEG. Die Verarbeitung läuft im Hintergrund.

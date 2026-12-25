@@ -80,6 +80,7 @@ app.use('/api/konto', kontoRoutes);
 app.use('/api/auftraege', auftragRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/admin', adminRoutes);
+app.use(require('./routes/exportStandard'));
 
 // Health Check
 app.get('/api/health', (req, res) => {
@@ -117,6 +118,7 @@ const PORT = process.env.PORT || 3004;
 // Initialize database on startup
 (async () => {
   const dbReady = await initDatabase();
+  if (dbReady) await require('./utils/ruhe').verschluesseleBestand(require('./utils/db'));
   if (dbReady) {
     await legeErstzugangAn().catch((err) => console.error('Erstzugang nicht angelegt:', err.message));
     await bereinigeDefekte2fa().catch((err) => console.error('2FA-Prüfung fehlgeschlagen:', err.message));

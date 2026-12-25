@@ -118,8 +118,8 @@ router.get('/', verifyToken, async (req, res) => {
     const werte = [req.userId]
     if (q) {
       const muster = `%${q.replace(/[\\%_]/g, (z) => '\\' + z)}%`
-      bedingungen.push(`(a.titel LIKE ? OR a.kategorie LIKE ? OR EXISTS (SELECT 1 FROM auftrag_dateien s WHERE s.auftrag_id = a.id AND (s.dateiname LIKE ? OR s.anonym_text LIKE ?)))`)
-      werte.push(muster, muster, muster, muster)
+      bedingungen.push(`(a.titel LIKE ? OR a.kategorie LIKE ? OR EXISTS (SELECT 1 FROM auftrag_dateien s WHERE s.auftrag_id = a.id AND (s.dateiname LIKE ? )))`)
+      werte.push(muster, muster, muster)
     }
     if (kategorie !== null) {
       if (kategorie === '') bedingungen.push('a.kategorie IS NULL')
@@ -277,7 +277,7 @@ router.post('/:id/restrisiko/uebernehmen', verifyToken, express.json({ limit: '2
       .map((x) => ({ ...x, text: anon.originalSchreibweise(roh, x.text) || x.text }))
     const erg = anon.wendeRestrisikoAn(dateien.map((d) => d.anonym_text || ''), gueltig, eintraege)
     for (let i = 0; i < dateien.length; i++) {
-      if (erg.texte[i] !== dateien[i].anonym_text) await conn.query('UPDATE auftrag_dateien SET anonym_text = ? WHERE id = ?', [erg.texte[i], dateien[i].id])
+      if (erg.texte[i] !== dateien[i].anonym_text) await conn.query('UPDATE auftrag_dateien SET anonym_text = ? WHERE id = ?', [require('../utils/ruhe').verschluessle(erg.texte[i]), dateien[i].id])
     }
     // Übernommene Vorschläge aus der Liste nehmen; die übrigen bleiben als "bewusst belassen" sichtbar
     const uebernommen = new Set(gueltig.map((x) => anon.normiere(x.text)))

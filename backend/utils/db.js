@@ -11,4 +11,19 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
+// Textspalten der Aufträge liegen verschlüsselt (afe1:) in der Datenbank; Ergebnisse werden hier entschlüsselt.
+const ruhe = require('./ruhe');
+const queryOriginal = pool.query.bind(pool);
+pool.query = async (...a) => ruhe.entschluesseleZeilen(await queryOriginal(...a));
+const getConnectionOriginal = pool.getConnection.bind(pool);
+pool.getConnection = async () => {
+  const conn = await getConnectionOriginal();
+  if (!conn.__ruhe) {
+    conn.__ruhe = true;
+    const q = conn.query.bind(conn);
+    conn.query = async (...a) => ruhe.entschluesseleZeilen(await q(...a));
+  }
+  return conn;
+};
+
 module.exports = pool;
