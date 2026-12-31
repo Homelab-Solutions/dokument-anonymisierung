@@ -10,6 +10,7 @@ const s = require('../utils/sicherheit');
 const { erststartInfo } = require('../utils/erstzugang');
 
 const router = express.Router();
+const abgewiesen = (req) => req.app.locals.schutz?.vermerke(req.schutzQuelle, 'abgewiesen');
 const sha = s.sha;
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const begrenze = (max, minuten, text, nurFehler = false) => rateLimit({
@@ -113,6 +114,12 @@ router.post('/register', registerLimit, async (req, res) => {
       if (letzter.n) return res.status(201).json({ message: NEUTRAL_REG });
     }
 
+    // Höchstzahl je Stunde für die ganze Installation (vom Admin einstellbar, Standard 10)
+    const [[grenze]] = await pool.query("SELECT setting_value v FROM admin_settings WHERE setting_key = 'registrierung_je_stunde'");
+    req.app.locals.registrierungMax = grenze && /^\d+$/.test(String(grenze.v)) ? Number(grenze.v) : 10;
+    const frei = req.app.locals.schutz.registrierung(req.schutzQuelle);
+    if (!frei.ok) return res.status(429).json({ error: frei.meldung });
+
     const hash = await bcrypt.hash(password, 10);
     const freigegeben = modus === 'offen' ? 1 : 0;
     let id;
@@ -201,7 +208,10 @@ router.post('/login', loginLimit, async (req, res) => {
     if (!email || !password) return res.status(400).json({ error: 'E-Mail und Passwort erforderlich' });
 
     const z = await pruefeZugang(email, password);
-    if (!z.user) return res.status(z.status).json(z.body);
+    if (!z.user) {
+      if (z.status === 401) abgewiesen(req);
+      return res.status(z.status).json(z.body);
+    }
     const user = z.user;
 
     if (user.gesperrt_at) {
@@ -294,6 +304,7 @@ router.post('/2fa/pruefen', codeLimit, async (req, res) => {
     }
     if (!ok) {
       await s.fehlversuch(user.id);
+      abgewiesen(req);
       return res.status(401).json({ error: 'Der Code stimmt nicht.' });
     }
     await s.erfolg(user.id);
@@ -518,7 +529,10 @@ router.post('/zugang', begrenze(20, 15), async (req, res) => {
       `SELECT z.id, u.id AS user_id, u.role FROM zugangslinks z JOIN users u ON u.id = z.user_id
         WHERE z.token_hash = ? AND u.deleted_at IS NULL AND u.approved = 1 AND u.email_bestaetigt = 1 AND u.gesperrt_at IS NULL AND u.role = 'user'`,
       [sha(String(req.body.token || ''))]);
-    if (!z) return res.status(401).json({ error: 'Der Zugangslink ist ungültig oder wurde widerrufen.' });
+    if (!z) {
+      abgewiesen(req);
+      return res.status(401).json({ error: 'Der Zugangslink ist ungültig oder wurde widerrufen.' });
+    }
     await pool.query('UPDATE zugangslinks SET zuletzt_at = NOW() WHERE id = ?', [z.id]);
     await s.meldeAn(req, res, { id: z.user_id, role: z.role }, { merken: true, art: 'zugangslink' });
     audit(z.user_id, 'anmeldung', 'per Zugangslink', req);
@@ -559,6 +573,7 @@ router.post('/notfall', begrenze(10, 15), async (req, res) => {
     const [tokens] = await conn.query('SELECT id FROM notfall_token WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() FOR UPDATE', [hashToken(token)]);
     if (tokens.length === 0) {
       await conn.rollback();
+      abgewiesen(req);
       return res.status(401).json({ error: 'Token ungültig, abgelaufen oder schon benutzt' });
     }
     const kennung = String(email).trim().toLowerCase();

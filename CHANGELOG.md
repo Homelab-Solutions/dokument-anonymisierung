@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 - 2026-12-30
+
+- Neu: Schutz gegen Suchläufe und Angriffe. Köderwege (`/.env`, `/wp-login.php` …), viele unbekannte Adressen oder viele falsche Anmeldungen sperren die fremde Adresse zeitweise (1 Stunde, bei Wiederholung länger). Geräte im eigenen Netz werden nie gesperrt. Höchstens 300 Anfragen je Minute je fremder Adresse. Administratoren bekommen höchstens eine Sammelmeldung je Stunde per E-Mail. Entsperren: Adresse in `entsperren.txt` im Datenordner schreiben oder neu starten.
+- Neu: Höchstzahl der Registrierungen je Stunde (Standard 10), unter Administration → Allgemein einstellbar.
+- Unbekannte Adressen erhalten eine leere 404-Antwort statt der Anmeldeseite.
+
 ## 1.3.0 - 2026-12-25
 - Neu: **Ruhe-Verschlüsselung** der Auftragsinhalte in der Datenbank (anonymisierter Text, Frage, Antwort, Hinweise; `afe1:`, Schlüssel unter `data/.data-key` oder `DATA_KEY`). Bestand wird beim Start verschlüsselt. Die Volltextsuche im anonymisierten Text entfällt (Suche nach Titel, Kategorie und Dateiname bleibt). Die Ersetzungslisten waren schon verschlüsselt.
 - Neu: **Alles exportieren (verschlüsselt)** (Menü → Alles exportieren, nur Administratoren): Einrichtung von Entschlüsselungsschlüssel und 12 Wiederherstellungs-Wörtern, ZIP mit AES-256 mit Benutzern, allen Aufträgen, anonymisierten Texten und Ersetzungslisten, Einstellungen ohne Zugangsdaten; 2FA-Code wenn aktiv (nur App-2FA); Fehlversuche begrenzt, Eintrag im Audit-Log.

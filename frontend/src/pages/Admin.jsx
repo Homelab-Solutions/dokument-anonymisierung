@@ -25,7 +25,7 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
   }, [message])
   const BEZEICHNUNG = {
     smtp_host: 'SMTP-Host', smtp_port: 'SMTP-Port', smtp_user: 'Benutzername', smtp_password: 'SMTP-Passwort',
-    smtp_from: 'Von-Adresse', registrierung_modus: 'Registrierung', zwei_fa_modus: 'Zwei-Faktor-Anmeldung', angemeldet_bleiben: 'Angemeldet bleiben', passwort_anmeldung: 'Anmeldung mit Passwort', vertrauen_netze: 'Vertrauenswürdige Netze', vertrauen_benutzer: 'Benutzer im vertrauenswürdigen Netz', smtp_secure: 'SSL/TLS', theme_modus: 'Design', theme_primary_color: 'Primärfarbe'
+    smtp_from: 'Von-Adresse', registrierung_modus: 'Registrierung', registrierung_je_stunde: 'Registrierungen je Stunde', zwei_fa_modus: 'Zwei-Faktor-Anmeldung', angemeldet_bleiben: 'Angemeldet bleiben', passwort_anmeldung: 'Anmeldung mit Passwort', vertrauen_netze: 'Vertrauenswürdige Netze', vertrauen_benutzer: 'Benutzer im vertrauenswürdigen Netz', smtp_secure: 'SSL/TLS', theme_modus: 'Design', theme_primary_color: 'Primärfarbe'
   }
   const uhrzeit = () => new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   /** Speichert verzögert (nach kurzer Tipppause) und zeigt den Zustand sichtbar an. */
@@ -324,6 +324,12 @@ export default function Admin({ user, onLogout, theme, onThemeChange }) {
                   ))}
                 </div>
                 <p className="text-xs text-gray-600 mt-2">Registrieren geht nur mit eingerichtetem E-Mail-Versand (Bestätigungslink). Schutz gegen Bots: verstecktes Feld, Mindestzeit, Grenzen je Adresse; unbestätigte Konten verschwinden nach zwei Tagen.</p>
+                <label className="block text-sm font-medium text-gray-700 mt-3">
+                  Höchstzahl neuer Registrierungen je Stunde
+                  <input type="number" min="0" max="9999" className="block w-32 mt-1 px-3 py-2 border border-gray-300 rounded-lg"
+                    value={settings.registrierung_je_stunde ?? '10'}
+                    onChange={(e) => handleSaveSettings('registrierung_je_stunde', e.target.value)} />
+                </label>
               </fieldset>
               <AnmeldungSicherheit settings={settings} speichere={handleSaveSettings} />
               <div>

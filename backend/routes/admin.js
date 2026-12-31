@@ -344,6 +344,7 @@ router.post('/settings/:key', verifyToken, verifyAdmin, async (req, res) => {
     if (value !== null && value !== undefined && typeof value === 'object') return res.status(400).json({ error: 'Ungültiger Wert' });
     if (String(value ?? '').length > 4000) return res.status(400).json({ error: 'Wert zu lang' });
     if (key === 'registrierung_modus' && !['aus', 'freigabe', 'offen'].includes(value)) return res.status(400).json({ error: 'Ungültiger Registrierungs-Modus' });
+    if (key === 'registrierung_je_stunde' && !/^\d{1,4}$/.test(String(value))) return res.status(400).json({ error: 'Bitte eine Zahl von 0 bis 9999 eingeben' });
     const sicherheit = require('../utils/sicherheit');
     const fehler = sicherheit.pruefeEinstellung(key, String(value ?? ''));
     if (fehler) return res.status(400).json({ error: fehler });

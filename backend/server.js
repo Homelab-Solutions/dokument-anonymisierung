@@ -16,6 +16,8 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 }
 
 const { initDatabase } = require('./utils/dbInit');
+const { baueSchutz, istSeite, nichtGefunden } = require('./utils/schutzInstanz');
+const { haerteServer } = require('./utils/schutz');
 const authRoutes = require('./routes/auth');
 const auftragRoutes = require('./routes/auftraege');
 const { raeumeAufNachStart, loescheAlteAuftraege } = require('./utils/auftraege');
@@ -25,6 +27,9 @@ const settingsRoutes = require('./routes/settings');
 const adminRoutes = require('./routes/admin');
 
 const app = express();
+
+// Schutz gegen Suchläufe und Rateversuche (utils/schutzInstanz.js), vor allen Routen. Interne Adressen werden nie gesperrt.
+app.use(baueSchutz(app).middleware);
 
 // Middleware
 // HSTS und upgrade-insecure-requests deaktiviert: die App läuft nur über
@@ -93,6 +98,7 @@ const frontendDist = path.resolve(__dirname, '../frontend/dist');
 app.use('/assets', express.static(path.join(frontendDist, 'assets'), { immutable: true, maxAge: '365d', index: false }));
 app.use(express.static(frontendDist, { index: false, maxAge: '1d' }));
 app.get(/^\/(?!api\/).*/, (req, res) => {
+  if (!istSeite(req.path)) return nichtGefunden(req, res);
   res.set('Cache-Control', 'no-cache');
   res.sendFile(path.join(frontendDist, 'index.html'));
 });
@@ -139,9 +145,10 @@ const PORT = process.env.PORT || 3004;
       setTimeout(taeglich, 10 * 60 * 1000).unref();
       setInterval(taeglich, 24 * 60 * 60 * 1000).unref();
     }
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`✅ DocShade Backend läuft auf http://0.0.0.0:${PORT}`);
     });
+    haerteServer(server, { requestMs: 30 * 60 * 1000 });
   } else {
     console.error('❌ Datenbankinitialisierung fehlgeschlagen. Server wird beendet.');
     process.exit(1);

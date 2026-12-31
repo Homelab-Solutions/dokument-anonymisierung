@@ -61,6 +61,8 @@ Alles Weitere (E-Mail/SMTP, Registrierung, Zwei-Faktor-Pflicht, „Angemeldet bl
 - **HTTPS:** DocShade spricht nur HTTP. Außerhalb des eigenen Netzes einen Reverse-Proxy mit TLS davorschalten.
 - Ein Neustart bricht wartende Aufträge ab (Dateien liegen nur im Arbeitsspeicher); sie müssen neu hochgeladen werden.
 
+**Schutz gegen Suchläufe:** Köderwege, viele unbekannte Adressen oder falsche Anmeldungen sperren fremde Adressen zeitweise; das eigene Netz wird nie gesperrt. Entsperren: Adresse in `entsperren.txt` im Datenordner schreiben oder neu starten. Hinter einem eigenen Proxy wird die Adresse aus `X-Forwarded-For` übernommen (abschalten: `HINTER_PROXY=0`). Die Höchstzahl der Registrierungen je Stunde (Standard 10) stellt der Administrator ein.
+
 ## Bilder
 
 | Ansicht | Beschreibung |
