@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.3 - 2027-01-01
+
+- Sicherheit: Fremde Websites können Besucher nicht mehr aussperren lassen. Aufrufe, die sie auslösen, zählen getrennt und treffen nie den direkten Besuch.
+
+## 1.4.2 - 2027-01-01
+
+- Sicherheit: Der Schutz gegen Rateversuche zählt bei IPv6 jetzt je Anschluss (/64) statt je Einzeladresse; ein Adresswechsel im eigenen Netz umgeht die Grenzen nicht mehr.
+
+## 1.4.1 - 2026-12-31
+
+- Passwortgeschützte Exporte: sehr große Sicherungen (über 4 GB oder mehr als 65.000 Dateien) sind jetzt lesbar, ein abgebrochener Download wird sauber beendet, Tabellenzellen mit Zeilenumbruch am Anfang sind gegen Formeln entschärft.
+
 ## 1.4.0 - 2026-12-30
 
 - Neu: Schutz gegen Suchläufe und Angriffe. Köderwege (`/.env`, `/wp-login.php` …), viele unbekannte Adressen oder viele falsche Anmeldungen sperren die fremde Adresse zeitweise (1 Stunde, bei Wiederholung länger). Geräte im eigenen Netz werden nie gesperrt. Höchstens 300 Anfragen je Minute je fremder Adresse. Administratoren bekommen höchstens eine Sammelmeldung je Stunde per E-Mail. Entsperren: Adresse in `entsperren.txt` im Datenordner schreiben oder neu starten.

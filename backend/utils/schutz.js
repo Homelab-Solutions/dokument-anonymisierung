@@ -5,6 +5,7 @@
 // im Arbeitsspeicher: Ein Neustart löscht sie. Entsperren ohne Neustart: Adresse in die entsperrDatei schreiben.
 'use strict';
 const fs = require('fs');
+const net = require('net');
 
 const KOEDER = /^\/+(\.env|\.git|\.aws|\.ssh|wp-login\.php|wp-admin|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|vendor|actuator|cgi-bin|server-status)(\/|$|\.)/i;
 // Das fragen normale Browser und Dienste von selbst an; zählt nie als Suchlauf.
@@ -16,8 +17,23 @@ const FENSTER = 5 * 60_000;
 const MAX_QUELLEN = 20_000;
 const REGISTRIERUNG_GESPERRT = 'Bitte melden Sie sich beim Administrator.';
 
+// Aufrufe, die eine andere Website im Browser eines Besuchers auslöst (Bilder, Formulare, Weiterleitungen), zählen
+// getrennt: Ihre Sperre trifft nur solche Aufrufe, nie den direkten Besuch. Einfach nicht zählen ginge nicht, weil
+// Angreifer die Kopfzeile selbst setzen können.
+const FREMD = '|fremd';
+const ohneFremd = (adresse) => (adresse.endsWith(FREMD) ? adresse.slice(0, -FREMD.length) : adresse);
+function istFremd(req) {
+  const h = req.headers || {};
+  if (h['sec-fetch-site'] === 'cross-site') return true;
+  // WebSocket-Aufbau: nicht jeder Browser schickt Sec-Fetch-Site mit, Origin aber immer.
+  if (!h.upgrade || !h.origin) return false;
+  try { return new URL(h.origin).host !== h.host; } catch { return true; }
+}
+// Für Apps, die pruefe()/vermerke() selbst mit der Adresse aufrufen.
+const schluesselFuer = (req, adresse) => (istFremd(req) && !istIntern(adresse) ? adresse + FREMD : adresse);
+
 function istIntern(adresse) {
-  const a = String(adresse || '').toLowerCase().replace(/^::ffff:/, '');
+  const a = ohneFremd(String(adresse || '').toLowerCase()).replace(/^::ffff:/, '');
   const v4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(a);
   if (v4) {
     const x = Number(v4[1]);
@@ -26,6 +42,27 @@ function istIntern(adresse) {
   }
   if (a.includes(':')) return a === '::1' || /^f[cd]/.test(a) || /^fe[89ab]/.test(a);
   return true; // unbekannt: nie sperren
+}
+
+// Zähl- und Sperrschlüssel einer Adresse: IPv4 einzeln, öffentliches IPv6 je /64 (ein Anschluss hat ein ganzes /64
+// und könnte sonst durch Adresswechsel jede Grenze umgehen). IPv4-in-IPv6 zählt als IPv4; Internes und Nicht-Adressen bleiben.
+function quellSchluessel(adresse) {
+  const roh = String(adresse ?? '');
+  if (roh.endsWith(FREMD)) return quellSchluessel(ohneFremd(roh)) + FREMD;
+  let a = roh.split('%')[0].toLowerCase();
+  if (!net.isIPv6(a)) return roh;
+  const v4 = /\d+\.\d+\.\d+\.\d+$/.exec(a);
+  if (v4) {
+    const [p, q, r, s] = v4[0].split('.').map(Number);
+    a = a.slice(0, v4.index) + ((p << 8) | q).toString(16) + ':' + ((r << 8) | s).toString(16);
+  }
+  const [kopf, ende] = a.split('::');
+  const vorn = kopf ? kopf.split(':') : [];
+  const hinten = ende ? ende.split(':') : [];
+  const g = (ende === undefined ? vorn : [...vorn, ...Array(8 - vorn.length - hinten.length).fill('0'), ...hinten]).map((x) => parseInt(x, 16));
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
+  if (istIntern(roh)) return roh;
+  return `${g.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64`;
 }
 
 // X-Forwarded-For zählt nur, wenn der Aufruf vom eigenen (internen) Proxy kommt, und davon nur der letzte Eintrag.
@@ -109,7 +146,7 @@ function erzeugeSchutz({
     if (!entsperrDatei || jetzt() - dateiGeprueft < 5000) return;
     dateiGeprueft = jetzt();
     try {
-      for (const ip of fs.readFileSync(entsperrDatei, 'utf8').split(/\s+/)) if (ip) quellen.delete(ip);
+      for (const ip of fs.readFileSync(entsperrDatei, 'utf8').split(/\s+/)) if (ip) hebeAuf(ip);
       fs.unlinkSync(entsperrDatei);
     } catch { /* keine Datei */ }
   }
@@ -119,10 +156,14 @@ function erzeugeSchutz({
   // Vor jeder Anfrage. { ok: true } oder { ok: false, status, warteSek }.
   function pruefe(ip, pfad, userAgent = '') {
     leseEntsperrDatei();
+    ip = quellSchluessel(ip);
     if (istIntern(ip)) return { ok: true };
     const t = jetzt();
     const z = zustand(ip);
     if (z.bis > t) return rest(z);
+    // Eine Sperre des direkten Zugriffs gilt auch mit der Fremdseiten-Kopfzeile (kein Ausweg durch Setzen der Kopfzeile).
+    const direkt = ip.endsWith(FREMD) ? quellen.get(ohneFremd(ip)) : null;
+    if (direkt && direkt.bis > t) return rest(direkt);
     if (KOEDER.test(pfad) && !eigeneWege.some((w) => pfad.startsWith(w))) { sperre(ip, z, 'Köderweg'); return rest(z); }
     if (sammelBots && SAMMELBOTS.test(userAgent)) return { ok: false, status: 403, warteSek: 3600 };
     const minute = Math.floor(t / 60_000);
@@ -133,6 +174,7 @@ function erzeugeSchutz({
 
   // art: 'unbekannt' (Weg gibt es nicht) oder 'abgewiesen' (Anmeldung/Schlüssel falsch).
   function vermerke(ip, art, pfad = '') {
+    ip = quellSchluessel(ip);
     if (istIntern(ip) || (art === 'unbekannt' && HARMLOS.test(pfad))) return;
     const t = jetzt();
     const z = zustand(ip);
@@ -156,6 +198,7 @@ function erzeugeSchutz({
   // Vor dem Anlegen eines Kontos durch Selbstregistrierung. Zählt den Versuch, wenn er erlaubt ist.
   // Vom Admin angelegte Konten gehören nicht hier hinein.
   function registrierung(ip) {
+    ip = quellSchluessel(ip);
     const t = jetzt();
     registrierungen = registrierungen.filter((r) => t - r.t < STUNDE);
     const roh = Number(typeof registrierungenJeStunde === 'function' ? registrierungenJeStunde() : registrierungenJeStunde);
@@ -176,16 +219,21 @@ function erzeugeSchutz({
   }
 
   const liste = () => [...quellen].filter(([, z]) => z.bis > jetzt())
-    .map(([adresse, z]) => ({ adresse, grund: z.grund, seit: new Date(z.seit).toISOString(), bis: new Date(z.bis).toISOString() }))
+    .map(([adresse, z]) => ({ adresse: ohneFremd(adresse), grund: adresse.endsWith(FREMD) ? `${z.grund} (nur Aufrufe über fremde Seiten)` : z.grund, seit: new Date(z.seit).toISOString(), bis: new Date(z.bis).toISOString() }))
     .sort((a, b) => b.seit.localeCompare(a.seit));
 
-  const hebeAuf = (ip) => quellen.delete(String(ip));
+  function hebeAuf(ip) {
+    const k = ohneFremd(quellSchluessel(ip));
+    const fremd = quellen.delete(k + FREMD);
+    return quellen.delete(k) || fremd;
+  }
 
   // Express/Connect und reines http: vor allen Routen einhängen. Antworten mit 404 zählen als unbekannter Weg.
   function middleware(req, res, next) {
-    const ip = quelle(req, hinterProxy);
+    const adresse = quelle(req, hinterProxy);
+    const ip = schluesselFuer(req, adresse);
     const pfad = String(req.url || '/').split('?')[0];
-    req.schutzQuelle = ip;
+    req.schutzQuelle = quellSchluessel(ip); // auch für eigene begrenze()-Schlüssel verwenden
     const p = pruefe(ip, pfad, req.headers['user-agent']);
     if (!p.ok) {
       res.writeHead(p.status, { 'Retry-After': p.warteSek, 'Content-Length': 0, Connection: 'close' });
@@ -204,4 +252,4 @@ function nichtGefunden(req, res) {
   res.end();
 }
 
-module.exports = { erzeugeSchutz, nichtGefunden, haerteServer, istIntern, quelle, REGISTRIERUNG_GESPERRT };
+module.exports = { erzeugeSchutz, nichtGefunden, haerteServer, istIntern, quelle, quellSchluessel, istFremd, schluesselFuer, REGISTRIERUNG_GESPERRT };

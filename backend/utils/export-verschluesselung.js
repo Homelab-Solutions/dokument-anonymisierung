@@ -11,6 +11,7 @@
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 
 const WORTLISTE = `aargau abbrand abdruck abfolge abgabe abglanz abgrund abhilfe abkehr abkunft ablage ableger abluft abnahme abprall abraham abrisse absatz abscheu absicht absturz abtrieb abwahl abwehr abwinde account achtung acidum adapter adelung adiabat adlung admiral adresse adriane advokat aerosol affekte affront afghane agentur agonie agronom ahndung ahnfrau ahnherr ahnung airline akaba akkorde akquise akribie akrobat aktant akteure aktiva aktuare akustik akzente alabama albaner alcatel algebra aliase alkohol allianz almwirt alster altgold altlast amalgam amateur ambosse amerika ammonit amnesty ampere ampulle amtseid amulett analyst anapher anbauer anbeter anbruch andacht andorra android anemone anfang angabe angebot angina angola ankick anklang ankunft anlaute anleihe anmut annahme annette annonce anpfiff anprobe anrecht anrufer ansatz ansbach anschub ansicht ansturm antenne antidot antlitz antonio antwort anwahl anzahl apathie apertur apostel apparat appetit araldit arbeit archive arena areopag arglist ariadne arizona armatur armband armreif armut arnika arosa arreste arsenal arterie artikel arznei asbest askese aspekte asphalt asterix asthma astoria asylant atelier atemnot athener athlet atlanta atmung atomium attacke atteste attika audienz aufgabe aufkauf auflage aufputz aufruhr aufsatz auftrag aufwand aureole ausfall ausgang aushang auslage auspuff ausritt aussaat auswahl auszeit autist autobox avocado azetate babel badeort bahnweg baiser balance balboa balkone ballast baltrum bamberg banause bandage bangkok bankier bannung bantu baptist barak barbier barcode bardame bargeld barium barkauf barrel basalt bassist bastler batiste bator bauart bauboom bauform bauholz baujahr bauland baustil bauteil bauwelt bauzeit bavaria bayeux bayonne beamter beatrix bedarfe befunde begonie beifall beilage beiname beitrag beiwort belfast belgrad belize benelux bentley berater bereich bergbau bericht bermuda beryll besatz besitz bestnr betreff bettung beugung bezirke biegung bierbar biester bigamie bigband bilanz bildung billard bindung biograf biologe biopsie biotope bischof biskaya blair blamage blauwal blinker blitz blogger boccia bohrung bolero bologna bolzano bonsai boogie booklet bordell borland bosheit bosnier botank bottrop bowle boxcalf boxheld boxidol boxkalf boxring boykott bozener brabant branche bravour brecher bregenz bremser brenner bresche bretter brevier brigade brikett bringer bristol brokate brosche browser brummer brunche brust brutei buchung bugatti bugfix bukette bulette bulimie bulldog bummler burgtor bursche burundi bussard byzanz cabaret cadiz calcium callboy campari candela canossa cayenne celli cembalo chanel charta chateau chemie chicago chiffre chinese chirurg chlorid choke cholera chomsky chorist christa chronik cineast citrate civil claudia clement clipart closure cluny cluster coautor cobol cockpit cocteau codex collage colombo commune compaq coulomb courage cousine couture curacao curry dachau daimler dalai damaste dammtor dampfer damwild daniela datex dauer debatte debussy deckung decoder defilee degussa dehnung dekanat dekrete delfine delikte dementi demut denkmal dentist deponie deputat derivat desktop despot dessert detmold detroit deutung dezibel diademe diakone dialekt diamant dienste diktate dilemma dioxide diplome diskont display distanz divisor dnjepr domchor domherr dominik donau dornier dorsche dossier dozent drachme drehung dreieck dressur drift drogist drohung drucker drummer duldung dumping dunst dynamit ebola echolot eckball ecklage ecuador edelmut eduscho effeff egoist ehebett ehefrau ehejahr ehepaar ehering ehrgeiz ehrung eichung eieruhr eifel eigelbe eignung eilande eilbote eilgut einband einehe einfalt eingabe einheit einkauf einlage einsatz eintopf einwurf einzahl eisberg eisgang eislauf eismeer eisstar eistanz eiszeit eizelle eklipse ekstase elefant eleganz element elixier ellipse emanuel embargo embleme embolie eminenz emirate emitter empfang empirie emsland endlauf endsieg endtest endung endwert endzeit energie england enklave enquete entente entgelt entwurf epiloge episode epoxyd erbauer erbteil erdball erdteil erdung erdwall eremit erhardt eritrea erotik erratum erreger ersatz eselei eskorte essener essgier estland estrade ethanol ethiker etikett eugenik eunuch euphrat euratom everest evidenz exabyte examina exegese exempel exklave exkurse experte exposee extrakt exzerpt fabrik facette fahnder fahrrad fallout faltung familie fanclub fanfare fangarm fantast faraday farbdia farce faselei fassung fauna faust favorit feature februar fechter fedora fehlweg feldweg felix fenchel fenster fernost ferrari festung fetisch fibrose filiale filtrat filzhut finanz findung finesse firefox firmung fischer fittich flansch flasche fleisch flicker flieger flimmer flitzer florida floskel flucher flugweg fluid flunder fluorid flutung forelle formosa forsa fortuna fourier fracht fraktur freimut fresser freunde friseur fritz frucht fuhre fujitsu funktor furcht furnier furore gablung gabriel gaddafi galaxie galeere galilei gallone gameboy gammler gangart garant gardine garnele gasherd gassi gasteig gaswerk gateway gattung gauda gaukler gazelle gazprom gebeine gebilde gebrumm geburt gedanke gedeih gedicht geduld gefasel gefecht gefilde gefolge gegend gehalte gehirne gehupe gehwege geisere gejohle gekeife geklirr gelaber geleit geltung gelumpe gemache gemenge gemisch gendarm genera genitiv genosse geograf geologe geranie gerhard gericht germane gerste gesetze gesicht gestalt gesuche gewalt gewerbe gewinde geysire gezerre gezirpe ghanaer gicht gigant ginko giraffe gironde gitarre glamour glanz glasgow gleiter glimmer globuli glossar glykole gomulka gorilla gosse gotik gotland grabmal gracht grafik granate graphik graveur greifer gremium grenzer grieche griffel gromyko grube grunge guayana gulasch gunther gusto gutshof gutteil habakuk habgier habicht haftung haider halbdot hallig halsweh haltung halunke hamburg hamster hanseat hantel harpune harry hartmut harvard haskell hauerei hauruck hausrat havanna havel hebamme hebung heftung heilung heimat heinz heirat heizung hektare helling hemmung hengste henning herbert hergabe heringe herodot hertz heurige hewlett hexdump hexerei hingabe hirsche hitachi hitze hoare hochmut hoechst hoesch hofburg hofoper hofrat hoftor hofweg hoheit holding holland holzrad hommage homonym honorar horcher hormone hortung hospize hotline hotspot hubende hubraum huftier humbug hydrant hygiene hypnose iberer ichform ilmenau iltisse imbisse impfung importe impulse indiz infarkt infekte infimum inhalte inkasso innerei insasse inserat insider instanz interim intrige inuit inzest inzucht ironie irrung irrwege islamit isotope israeli itzehoe jackett jaffa jaguare jakarta jalta jamaika janeiro japaner javasee jaworte jericho jesuit joachim jodkur joghurt joschka joule journal jubilar judoka jugend jungfer junktim jupiter jurist justiz kaaba kadaver kadett kalauer kalium kalkar kalorie kalzium kamerad kamille kammrad kanapee kandare kantate kanzlei kapelle kapitol karaoke karibik karotte karthum kaserne kaskade kassler kastell katarrh kathode kaufhof kaverne kehrung kellner kennung keramik ketchup khmer kibbuze kiebitz kiesweg kinetik kinkel kippung kirsche kitzler klassik klausur klavier klebung kleinod klient klinik klipper klonung kloppe kloster klotz knacker knaller knast knesset kniffe knilche knirpse knorpel kobalt koblenz kobolde kobra kohorte kokerei kollege kolonie kolumne komata kombi komfort komiker kommerz kompott kondome konfekt kongo konsole kontakt konvent konzile kopfweh kopilot koppler koralle korinth korkart korona korsett kortexe kosovar kranz kratzer krauler krawall kreatur kredite krefeld krempel kresse kreuz kricket kripo krishna kritik kubatur kuckuck kulanz kulisse kultur kumpane kunst kuramt kurbad kurgast kurorte kurpark kursor kurzeit kutsche kyphose labung lacoste ladegut ladung laibung lakonie laktose lametta laminat landsee langmut laplace lasagne lassung lastzug latex latinum lauch lausitz leasing leerung legung lehramt leibniz leipzig leister leitung lemmata lenkung leonore leopard lepra lesart lessing lesung letzt leugner leumund lexika liberia libido liedgut ligatur liliput lille lineale linux lisbeth literat lithium litowsk livland lizenz loblied lochung lockung logbuch loggia logiker loire lorbeer loreley losung lotto louvre luftweg lugano luzifer lyriker maare machart macker madonna maestro mafiosi magenta maghreb magie magnete mahatma mahnmal maibock mailbox mainzer maitage makrele malaise malerei malheur maloche manager mandate manfred manila manko manntag manuale maori marburg markung marlene marne marokko marsala marter marxist masseur matador materie mathe matinee matrone matsch maurice mauser maxima mazurka medina meeting megabit mehrung meidung meineid meister mekong melanom meldung melodie memel mengung mensch menthol merkmal messner metalle meteore methode metro metzger miami michel mieder mietung migrant mikado mikrobe milch mimikry mineral minima minolta minsker mischer missmut mistral mitleid mittag mitwelt mixstab mixtur mobbing modelle modula mohaire moldau moliere mombasa momente monarch mondtag mongole monitor monolog monster montur moral morchel morgana mormone morphem mosaike moschee mosel moskito motorik mozilla mubarak mulatte mumpitz mundart muschel musical muslime mustang mutant mutti myriade mystik nachhut nahfeld nahost nahrung nahziel nairobi namibia narkose nasdaq natrium negev negro neigung nektar nennung neubau neugier neuheit neujahr neukauf neuland neumond neurose neutra neuwerk neuzeit nickel nigeria nirwana nitrate nixdorf nomina norbert nordsee normung notbett notdach notfall nothalt notlage notrufe notwehr notzeit nougat novelle novum nudist nugat numerik nummer nutella nutzung obacht obelisk oberrat obfrau obhut objekte obleute oboist obrist odium odyssee offerte office ohrclip ohrring oktant oktober okular olympia omelett onanie operand opium optimum orbital ordnung organum orlando ortung ostpakt ostsee ostwind overall paarung pacht packard paella pahlewi palast palermo palomar pandora paneele panther papagei papiere paprika papst parasit pariser parkett paroli parser partner pascha passiva pasta patch patient patriot patsche pattex paviane pazifik peilung pendant penisse pentium pergola periode peroxid peseta petting peugeot pfarrer pfeffer pfeiler pfennig pferch pfister pflaume pfleger pflicht pfuhl phalanx phantom phenole philipp phlegma physik pianist picasso piemont piepser piezo pigment pionier pipette piquet pirelli pirsch pissoir pistole placebo plagiat plakate planung plastik platine plausch playboy plotter podcast podeste poesie pogrome polemik politur polung polynom pompeji pontiac popanz porsche porti postamt potenz power pracht prado praline premier primate prinzip problem produkt profite projekt prokura prologe prophet prosa protest provinz prozent prunk psalter pudding punktum punsch pupille purist quadrat quantum quartal quasar querweg rabatte radau radium radnabe radtour raimund ramdisk randale raphael rapport raserei rassist rastatt ratsche raubzug raucher raudi rauheit raureif rausch ravenna ravioli razzia reaktor realist rebell reboot rechner rederei redford redmond referat reflexe reform regatta regent reggae regie reglung regung rehkitz reibach reifung reihung reineke reizung reklame rekorde rekrut relikte renault rendite renntag rentier replik reporte requiem reserve respekt ressort retorte rettung revisor revolte rexrodt rezepte rhone richard riecher rieger riester ringbau rinnsal rituale riviera roadmap roberta roboter rodung rohheit rohling rohware rolex romanze rondo rosette rosskur rostock rotator rotbart roulade routing rubrik ruderer ruhetag rundung saatgut sabbate sabrina saddam sadist safari sahara salbung saldo salut sambesi sammler samstag samurai sandoz santa saphire sardine sarkoma sattler satzbau savanne scampi scanner schatz schemel schippe schlitz schmid schnake schoner schreck schurke schwenk seagate seattle seebund seefunk seegang seeheld seeigel seenot seerose seetier seeufer seevolk seewind segment segnung sehfeld sehnerv sehrohr seide seilzug sekante sekret sekunde seminar senator sendung senegal senkung sentenz seoul separee seppel septime sequenz service setzung seufzer shampoo shell sheriff shirley sicht siedler siesta sievert sigmund signale silikat simplex sinatra sinti sittich sitzung skala skandal skelett sketche skier skihose skilift skiort skipper skonto skooter skorbut skrupel skylla slowene smaragd smoking smyrna sodom softkey soldat soleier solist solvenz somalia sonette sonntag sophist soprane soutane soweto spagate spalier spanier spargel spastik spechte speiche spender sperber spezi sphinxe spieler spindel spirale spitzel splinte sponsor spooler sprache spreu sprosse sprudel sputnik stadt staffel stalker stapler starter stasi stative staufer stecher steller stereo steward sticker stier stifter stigma stilart stimmer stoffel stoiber stolpe stoppel storno strauch streich striche strolch strumpf studium stummel sturz stutzer stylist subjekt suchung sudelei suffixe suizide sulfide sultane sumatra sumerer summand sunnit support suprema susanne sushi swing switch sybille symbole symptom synapse syndrom synkope syntax systeme tabelle tablett tabula tagbau tagung taifune taiga taklung taktik talente talmude tanger tankzug tarnung tarski tatorte taucher taufakt tausch tauwerk taxator techno teeeier teesieb tegel teilung telekom tendenz teppich tequila terbium termini terrier testbox teutone texaner textur theater themse theorem therese thora thurgau tibeter tiefbau tierart tilgung tilsit timing tinktur tiroler titanic toaster tochter tollwut tombola tonart tonbad tonerde tonfall tonkrug tonlage tonnage tonsur tonware torheit torlauf tornado toronto torpedo torraum tortur torwart toshiba totzeit tournee trabant tracht tragik trailer traktat tramper tranche trapeze trassat tratsch trauung trecker treffer treiber tresore tretung tribune triest trinker tripper triumph trolley trotzki trudeau tsunami tubusse tugend tumulte tundra tunika turbine turing turnier typtest uhrwerk uhrzeit ukraine ukulele umbruch umdruck umfrage umkehr umluft umrisse umsatz umschau umsicht umstand umtrieb umwelt undinge unehre ungnade ungunst unicode unikat unkraut unlust unmasse unmenge unmoral unrast unsitte unsumme untiere unwerte unwille unworte unzahl unzeit unzucht upgrade urenkel urform urheber urknall urkraft urkunde urlaube urologe ursache urstoff urtexte urtiere uruguay urvater urwelt urzeit usenet utensil utility utopist utrecht vakanz valenz valium valuta vampire vandale vanille varianz vasall vehikel venedig ventile veranda verbum verderb verfall vergabe verlaub verrufe versbau verzuge vesper viadukt viagra viecher viehhof vieleck viereck vietnam villa violine viper vitrine vokabel volant vollmer vorbote vorecho vorfilm vorgang vorhof vorjahr vorkauf vorland vormund vorname vororte vorrang vorsitz vorteil vorwort voyeure vulkane vulva wachtel wackler wagemut wahltag wahrung waigel walart waldsee walfang waliser wallung walther walzgut wandler wannsee wanst warnung warrant wartung watsche weberei website webware wedding wegebau wegfall weggang wehmut weingut weisung weltruf wendung werbung wertung werwolf weser wickler widmung wieland wildbad wilhelm wille windsor wirkung wirrsal wirsing wischer wisente wohltat wohnort wolfram wolga wollust wortart wucht wunsche wurst wurzel xenix xerox yangtse yorker yttrium zahltag zahnweh zehntel zeitnot zemente zensur zentner zeolith zerrung zeugung ziehung zielort zierrat zigarre zinkung zionist zitrone zollamt zoologe zuckung zudrang zufahrt zufuhr zugabe zugluft zugseil zugtier zugvieh zugwind zuhause zukunft zunahme zunft zusatz zustrom zutritt zuwenig zweirad zwickel zwiebel zwinger zwitter zyanid zyklone zyniker`.split(' ');
 const ANZAHL_WOERTER = 12;
@@ -184,6 +185,10 @@ function entschluessleFeld(text, key) {
 const SCHON_KOMPRIMIERT = /\.(jpe?g|png|gif|webp|heic|mp4|mov|mkv|zip|gz|7z|pdf|docx|xlsx|pptx)$/i;
 const u16 = (n) => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
 const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0); return b; };
+const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+// ZIP64: Ab diesen Werten stehen die Angaben in 64-Bit-Feldern (mehr als 65.534 Dateien, Dateien oder Positionen ab 4 GiB)
+const MAX32 = 0xffffffff;
+const MAX16 = 0xffff;
 
 function dosZeit(d = new Date()) {
   const zeit = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
@@ -194,7 +199,7 @@ function dosZeit(d = new Date()) {
 function ctrStrom(aesKey) {
   const ecb = crypto.createCipheriv('aes-256-ecb', aesKey, null);
   ecb.setAutoPadding(false);
-  let zaehler = 1n;
+  let zaehler = 1; // 128-Bit-Zähler, Little-Endian; genau bis 2^53 Blöcke
   let rest = Buffer.alloc(0);
   return (daten) => {
     const out = Buffer.allocUnsafe(daten.length);
@@ -202,11 +207,8 @@ function ctrStrom(aesKey) {
     while (pos < daten.length) {
       if (rest.length === 0) {
         const bloecke = Math.max(1, Math.min(4096, Math.ceil((daten.length - pos) / 16)));
-        const z = Buffer.allocUnsafe(bloecke * 16);
-        for (let i = 0; i < bloecke; i++) { // 128-Bit-Zähler, Little-Endian
-          let v = zaehler++;
-          for (let b = 0; b < 16; b++) { z[i * 16 + b] = Number(v & 0xffn); v >>= 8n; }
-        }
+        const z = Buffer.alloc(bloecke * 16);
+        for (let i = 0; i < bloecke; i++, zaehler++) { z.writeUInt32LE(zaehler % 0x100000000, i * 16); z.writeUInt32LE(Math.floor(zaehler / 0x100000000), i * 16 + 4); }
         rest = ecb.update(z);
       }
       const n = Math.min(rest.length, daten.length - pos);
@@ -227,6 +229,7 @@ async function* alsStueckeLeser(daten) {
 
 /**
  * Erzeugt die Bytes einer AES-256-verschlüsselten ZIP-Datei.
+ * Beliebig viele und beliebig große Dateien (ZIP64, wo nötig; 7-Zip, WinZip, Keka und The Unarchiver lesen das).
  * eintraege: Iterable/AsyncIterable von { name: 'ordner/datei.csv', daten: Buffer|string|Readable|AsyncIterable|() => (diese), komprimieren?: boolean }
  */
 async function* zipStuecke(eintraege, passwort) {
@@ -240,11 +243,15 @@ async function* zipStuecke(eintraege, passwort) {
     if (!name || name.split('/').includes('..')) throw new Error('Ungültiger Dateiname im Export');
     const nameBuf = Buffer.from(name, 'utf8');
     const methode = (e.komprimieren ?? !SCHON_KOMPRIMIERT.test(name)) ? 8 : 0;
+    const quelle = typeof e.daten === 'function' ? e.daten() : e.daten;
+    // Größe vorab unbekannt (Strom) oder nahe 4 GiB: 64-Bit-Felder schon im Kopf ankündigen
+    const laenge = typeof quelle === 'string' ? Buffer.byteLength(quelle) : quelle == null ? 0 : (Buffer.isBuffer(quelle) || quelle instanceof Uint8Array) ? quelle.length : null;
+    const gross64 = laenge === null || laenge > 0xf0000000;
     const extra = Buffer.concat([u16(0x9901), u16(7), u16(2), Buffer.from('AE'), Buffer.from([3]), u16(methode)]);
     const flags = 0x0001 | 0x0008 | 0x0800;
     const kopfOffset = versatz;
-    yield ausgabe(Buffer.concat([u32(0x04034b50), u16(51), u16(flags), u16(99), u16(zeit), u16(datum), u32(0), u32(0), u32(0),
-      u16(nameBuf.length), u16(extra.length), nameBuf, extra]));
+    yield ausgabe(Buffer.concat([u32(0x04034b50), u16(51), u16(flags), u16(99), u16(zeit), u16(datum), u32(0), u32(gross64 ? MAX32 : 0), u32(gross64 ? MAX32 : 0),
+      u16(nameBuf.length), u16(extra.length + (gross64 ? 20 : 0)), nameBuf, extra, ...(gross64 ? [u16(0x0001), u16(16), u64(0), u64(0)] : [])]));
     const salt = crypto.randomBytes(16);
     const abgeleitet = crypto.pbkdf2Sync(String(passwort), salt, 1000, 66, 'sha1');
     const aesKey = abgeleitet.subarray(0, 32);
@@ -256,13 +263,13 @@ async function* zipStuecke(eintraege, passwort) {
     let klein = 0;
     yield ausgabe(Buffer.concat([salt, pwv]));
     klein += 18;
-    const quelle = typeof e.daten === 'function' ? e.daten() : e.daten;
     const zaehleOriginal = async function* (q) { for await (const c of alsStueckeLeser(q)) { gross += c.length; yield c; } };
     let strom = zaehleOriginal(quelle);
     if (methode === 8) {
       const z = zlib.createDeflateRaw({ level: 6 });
       const eingabe = Readable.from(strom);
       eingabe.on('error', (err) => z.destroy(err));
+      z.on('close', () => eingabe.destroy());
       eingabe.pipe(z);
       strom = z;
     }
@@ -275,29 +282,35 @@ async function* zipStuecke(eintraege, passwort) {
     const tag = mac.digest().subarray(0, 10);
     yield ausgabe(tag);
     klein += 10;
-    if (klein > 0xfffffff0 || gross > 0xfffffff0) throw new Error('Eintrag zu groß (über 4 GiB)');
-    yield ausgabe(Buffer.concat([u32(0x08074b50), u32(0), u32(klein), u32(gross)]));
-    zentral.push({ nameBuf, extra, flags, zeit, datum, klein, groesseOriginal: gross, kopfOffset, methode });
+    const feld = gross64 ? u64 : u32;
+    yield ausgabe(Buffer.concat([u32(0x08074b50), u32(0), feld(klein), feld(gross)]));
+    // Eintrag für das Inhaltsverzeichnis gleich fertig bauen, in eigenem Speicher: So bleiben je Datei nur rund 150 Byte liegen
+    const z64 = [gross, klein, kopfOffset].filter((n) => n >= MAX32);
+    const zusatz = z64.length ? Buffer.concat([u16(0x0001), u16(z64.length * 8), ...z64.map(u64)]) : Buffer.alloc(0);
+    const kurz = (n) => u32(n >= MAX32 ? MAX32 : n);
+    const eintrag = Buffer.concat([u32(0x02014b50), u16(0x0033), u16(51), u16(flags), u16(99), u16(zeit), u16(datum), u32(0),
+      kurz(klein), kurz(gross), u16(nameBuf.length), u16(extra.length + zusatz.length), u16(0), u16(0), u16(0), u32(0),
+      kurz(kopfOffset), nameBuf, extra, zusatz]);
+    const eigen = Buffer.allocUnsafeSlow(eintrag.length); eintrag.copy(eigen);
+    zentral.push(eigen);
   }
   const zentralStart = versatz;
   let zentralGroesse = 0;
-  for (const z of zentral) {
-    const eintrag = Buffer.concat([u32(0x02014b50), u16(0x0033), u16(51), u16(z.flags), u16(99), u16(z.zeit), u16(z.datum), u32(0),
-      u32(z.klein), u32(z.groesseOriginal || 0), u16(z.nameBuf.length), u16(z.extra.length), u16(0), u16(0), u16(0), u32(0),
-      u32(z.kopfOffset), z.nameBuf, z.extra]);
-    zentralGroesse += eintrag.length;
-    yield ausgabe(eintrag);
+  for (const eintrag of zentral) { zentralGroesse += eintrag.length; yield ausgabe(eintrag); }
+  const anzahl = zentral.length;
+  if (anzahl >= MAX16 || zentralGroesse >= MAX32 || zentralStart >= MAX32) {
+    const ende64 = versatz;
+    yield ausgabe(Buffer.concat([u32(0x06064b50), u64(44), u16(51), u16(51), u32(0), u32(0), u64(anzahl), u64(anzahl), u64(zentralGroesse), u64(zentralStart),
+      u32(0x07064b50), u32(0), u64(ende64), u32(1)]));
   }
-  yield ausgabe(Buffer.concat([u32(0x06054b50), u16(0), u16(0), u16(zentral.length), u16(zentral.length), u32(zentralGroesse),
-    u32(zentralStart), u16(0)]));
+  yield ausgabe(Buffer.concat([u32(0x06054b50), u16(0), u16(0), u16(Math.min(anzahl, MAX16)), u16(Math.min(anzahl, MAX16)),
+    u32(Math.min(zentralGroesse, MAX32)), u32(Math.min(zentralStart, MAX32)), u16(0)]));
 }
 
 /** ZIP in einen beschreibbaren Strom schreiben (z. B. HTTP-Antwort). */
 async function zipSchreibe(eintraege, passwort, ziel) {
-  for await (const stueck of zipStuecke(eintraege, passwort)) {
-    if (!ziel.write(stueck)) await new Promise((r) => ziel.once('drain', r));
-  }
-  await new Promise((r) => { ziel.once('finish', r); ziel.once('close', r); ziel.end(); });
+  // pipeline meldet auch Fehler des Ziels (volle Platte, abgebrochene Verbindung) und räumt beide Seiten auf
+  await pipeline(Readable.from(zipStuecke(eintraege, passwort), { objectMode: true }), ziel);
 }
 
 /** Kleine Exporte: alles als Buffer. */
@@ -310,13 +323,31 @@ async function zipBuffer(eintraege, passwort) {
 // ---------- Hilfen für den Export ----------
 function csvZelle(v) {
   if (v === null || v === undefined) return '';
-  const s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  let s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  // Formelschutz: Excel führt Zellen mit =, +, -, @ aus. Nur bei Texten, damit negative Zahlen Zahlen bleiben.
+  if (typeof v === 'string' && /^[=+\-@\t\r\n]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s)) s = `'${s}`;
   return /[",;\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 /** Zeilenliste (Objekte) → CSV mit BOM (öffnet in Excel korrekt). */
 function tabelleAlsCsv(zeilen, spalten) {
   const sp = spalten || [...new Set(zeilen.flatMap((z) => Object.keys(z)))];
   return '\ufeff' + [sp.join(';'), ...zeilen.map((z) => sp.map((s) => csvZelle(z[s])).join(';'))].join('\r\n') + '\r\n';
+}
+/**
+ * Wie tabellenEintraege, aber für beliebig große Tabellen: zeilen() liefert bei jedem Aufruf ein Iterable der Zeilen.
+ * Die Zeilen werden beim Schreiben gelesen, nie alle auf einmal gehalten.
+ */
+function tabellenStrom(bereich, name, spalten, zeilen) {
+  const stuecke = async function* (kopf, je, fuss) {
+    let teil = kopf;
+    for await (const z of zeilen()) { teil += je(z); if (teil.length > 65536) { yield teil; teil = ''; } }
+    yield teil + fuss;
+  };
+  let erste = true;
+  return [
+    { name: `${bereich}/${name}.csv`, daten: () => stuecke(`\ufeff${spalten.join(';')}\r\n`, (z) => `${spalten.map((s) => csvZelle(z[s])).join(';')}\r\n`, '') },
+    { name: `${bereich}/${name}.json`, daten: () => { erste = true; return stuecke('[', (z) => { const t = `${erste ? '' : ','}\n${JSON.stringify(z)}`; erste = false; return t; }, '\n]\n'); } },
+  ];
 }
 /** Eintraege für eine Tabelle: bereich/tabelle.csv und bereich/tabelle.json */
 function tabellenEintraege(bereich, name, zeilen, spalten) {
@@ -331,5 +362,5 @@ module.exports = {
   neueWortfolge, normalisiereWortfolge, neuerSchluessel, normalisiereSchluessel,
   einrichten, pruefeSchluessel, wiederherstelle, erneuereSchluessel, versiegele, oeffneSiegel,
   datenschluessel, verschluessleRuhe, entschluessleRuhe, istRuheVerschluesselt, verschluessleFeld, entschluessleFeld,
-  zipStuecke, zipSchreibe, zipBuffer, tabelleAlsCsv, tabellenEintraege,
+  zipStuecke, zipSchreibe, zipBuffer, tabelleAlsCsv, tabellenEintraege, tabellenStrom,
 };
